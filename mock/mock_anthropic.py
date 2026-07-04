@@ -10,8 +10,15 @@ Behavior:
   text "TOOL-LOOP-COMPLETE ..." (end_turn).
 - Else if the user prompt contains "TOOL-LOOP-TEST" -> reply with a tool_use
   block asking Claude Code to run a Bash command that writes tool-proof.txt.
+- Else if it contains "MOCK-ERROR:<type>" (or header x-mock-force-error:
+  <status>) -> return that Anthropic-shaped error (e.g. rate_limit_error,
+  overloaded_error) — for testing client error recovery.
 - Else -> plain text "MOCK-OK model=<model>".
 Handles both streaming (SSE) and non-streaming, plus count_tokens.
+
+TODO (protocol-fidelity, from GLM review 2026-07-05): chunked transfer
+encoding instead of connection:close; thinking-block support; cache_control
+echo into usage; scan system prompt for triggers; do_HEAD.
 """
 import json
 import sys
@@ -21,6 +28,14 @@ import socketserver
 PORT = int(sys.argv[1]) if len(sys.argv) > 1 else 8399
 
 TOOL_CMD = "echo GLM-TOOL-PROOF > tool-proof.txt && cat tool-proof.txt"
+
+ERROR_STATUS = {
+    "invalid_request_error": 400,
+    "authentication_error": 401,
+    "rate_limit_error": 429,
+    "overloaded_error": 529,
+    "api_error": 500,
+}
 
 
 def flatten_text(content):
@@ -97,6 +112,28 @@ class Handler(http.server.BaseHTTPRequestHandler):
         if self.path.rstrip("/").endswith("count_tokens"):
             return self._json({"input_tokens": 42})
 
+        # Error injection: header x-mock-force-error: <status>, or a
+        # "MOCK-ERROR:<error_type>" token anywhere in the user text.
+        forced = self.headers.get("x-mock-force-error")
+        all_text = " ".join(
+            flatten_text(m.get("content"))
+            for m in (body.get("messages") or []) if m.get("role") == "user"
+        )
+        etype = None
+        if forced:
+            status = int(forced)
+            etype = next((k for k, v in ERROR_STATUS.items() if v == status), "api_error")
+        else:
+            for k in ERROR_STATUS:
+                if f"MOCK-ERROR:{k}" in all_text:
+                    etype, status = k, ERROR_STATUS[k]
+                    break
+        if etype:
+            return self._json(
+                {"type": "error",
+                 "error": {"type": etype, "message": f"mock-injected {etype}"}},
+                code=status)
+
         blocks, stop_reason = plan_response(body)
         sys.stderr.write(f"[mock] -> replying stop_reason={stop_reason} blocks={[b['type'] for b in blocks]}\n")
         sys.stderr.flush()
@@ -120,12 +157,22 @@ class Handler(http.server.BaseHTTPRequestHandler):
             self.wfile.write(f"event: {name}\ndata: {json.dumps(data)}\n\n".encode())
             self.wfile.flush()
 
+        try:
+            self._stream_events(ev, model, blocks, stop_reason)
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            # client cancelled the stream (ESC/timeout) — fine for a mock
+            self.close_connection = True
+            sys.stderr.write("[mock] client disconnected mid-stream\n")
+            sys.stderr.flush()
+
+    def _stream_events(self, ev, model, blocks, stop_reason):
         ev("message_start", {"type": "message_start", "message": {
             "id": "msg_mock_1", "type": "message", "role": "assistant",
             "model": model, "content": [], "stop_reason": None,
             "stop_sequence": None,
             "usage": {"input_tokens": 10, "output_tokens": 1},
         }})
+        ev("ping", {"type": "ping"})
         for i, block in enumerate(blocks):
             if block["type"] == "text":
                 ev("content_block_start", {"type": "content_block_start", "index": i,
@@ -149,6 +196,7 @@ class Handler(http.server.BaseHTTPRequestHandler):
 
 
 socketserver.ThreadingTCPServer.allow_reuse_address = True
+socketserver.ThreadingTCPServer.daemon_threads = True
 if __name__ == "__main__":
     with socketserver.ThreadingTCPServer(("127.0.0.1", PORT), Handler) as httpd:
         sys.stderr.write(f"[mock] listening on 127.0.0.1:{PORT}\n")
