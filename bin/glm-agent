@@ -11,8 +11,9 @@
 #   GLM_HARNESS_ENV   config file (default ~/.config/glm-harness/env)
 #   GLM_AGENT_SAFE=1  don't bypass permissions (default: bypass, it's an agent)
 #
-# The agent runs with an isolated CLAUDE_CONFIG_DIR so it never touches your
-# main Claude Code auth/config.
+# Runs with an isolated CLAUDE_CONFIG_DIR so it never touches your main
+# Claude Code auth/config. Keep that dir's settings.json free of an "env"
+# block — settings-file env beats shell exports and would defeat retargeting.
 set -euo pipefail
 
 CONFIG="${GLM_HARNESS_ENV:-$HOME/.config/glm-harness/env}"
@@ -30,16 +31,34 @@ if [ ! -f "$GLM_CONFIG_DIR/.claude.json" ]; then
   printf '{"hasCompletedOnboarding": true}' > "$GLM_CONFIG_DIR/.claude.json"
 fi
 
+# 1M-context models ([1m] suffix) need the compaction window raised (Z.ai docs)
+COMPACT_WINDOW="${GLM_COMPACT_WINDOW:-}"
+if [ -z "$COMPACT_WINDOW" ]; then
+  case "$GLM_MODEL" in
+    *"[1m]"*) COMPACT_WINDOW=1000000 ;;
+    *)        COMPACT_WINDOW=200000 ;;
+  esac
+fi
+
 PERM_ARGS=(--dangerously-skip-permissions)
 if [ "${GLM_AGENT_SAFE:-0}" = "1" ]; then
   PERM_ARGS=()
 fi
+
+SMALL="${GLM_SMALL_MODEL:-$GLM_MODEL}"
 
 exec env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT -u CLAUDE_CODE_SSE_PORT \
   CLAUDE_CONFIG_DIR="$GLM_CONFIG_DIR" \
   ANTHROPIC_BASE_URL="$GLM_BASE_URL" \
   ANTHROPIC_AUTH_TOKEN="$GLM_AUTH_TOKEN" \
   ANTHROPIC_MODEL="$GLM_MODEL" \
-  ANTHROPIC_SMALL_FAST_MODEL="${GLM_SMALL_MODEL:-$GLM_MODEL}" \
+  ANTHROPIC_DEFAULT_OPUS_MODEL="$GLM_MODEL" \
+  ANTHROPIC_DEFAULT_SONNET_MODEL="$GLM_MODEL" \
+  ANTHROPIC_DEFAULT_HAIKU_MODEL="$SMALL" \
+  ANTHROPIC_DEFAULT_FABLE_MODEL="$GLM_MODEL" \
+  CLAUDE_CODE_SUBAGENT_MODEL="$GLM_MODEL" \
+  CLAUDE_CODE_AUTO_COMPACT_WINDOW="$COMPACT_WINDOW" \
+  API_TIMEOUT_MS="${GLM_API_TIMEOUT_MS:-3000000}" \
   CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
+  ${GLM_DISABLE_BETAS:+CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1} \
   claude -p "${PERM_ARGS[@]}" "$@"

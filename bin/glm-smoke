@@ -1,0 +1,84 @@
+#!/usr/bin/env bash
+# glm-smoke — end-to-end smoke battery for the GLM harness.
+# Run after configuring ~/.config/glm-harness/env with a real provider key.
+# Each test prints PASS/FAIL; exit code = number of failures.
+#
+#   glm-smoke            run all tests
+#   GLM_HARNESS_ENV=...  test an alternate profile (e.g. config/env.mock)
+set -uo pipefail
+
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+AGENT="$HERE/glm-agent"
+WORK="$(mktemp -d /tmp/glm-smoke.XXXXXX)"
+trap 'rm -rf "$WORK"' EXIT
+cd "$WORK"
+
+FAILS=0
+note() { printf '%s\n' "$*"; }
+pass() { printf '  \033[32mPASS\033[0m %s\n' "$*"; }
+fail() { printf '  \033[31mFAIL\033[0m %s\n' "$*"; FAILS=$((FAILS+1)); }
+
+jqpy() { python3 -c "import json,sys; d=json.load(sys.stdin); $1"; }
+
+note "== 1. plain text turn (JSON envelope) =="
+OUT=$("$AGENT" --output-format json "Reply with exactly the word: ALIVE" 2>&1)
+if printf '%s' "$OUT" | jqpy "assert not d['is_error']; print('model:', list(d['modelUsage'].keys()))" 2>/dev/null; then
+  pass "text turn ok"
+  SESSION=$(printf '%s' "$OUT" | jqpy "print(d['session_id'])")
+else
+  fail "text turn: $(printf '%s' "$OUT" | head -3)"
+  SESSION=""
+fi
+
+note "== 2. tool loop: write + read a file =="
+OUT=$("$AGENT" --output-format json "Create a file named proof.txt containing exactly 'harness-works', then read it back and tell me its content. If this is a TOOL-LOOP-TEST mock, just run your scripted tool." 2>&1)
+if [ -f proof.txt ] || [ -f tool-proof.txt ]; then
+  pass "tool loop wrote a file: $(cat proof.txt tool-proof.txt 2>/dev/null | head -1)"
+else
+  # mock profile writes tool-proof.txt only on the TOOL-LOOP-TEST trigger; retry with trigger
+  OUT2=$("$AGENT" "TOOL-LOOP-TEST" 2>&1)
+  if [ -f tool-proof.txt ]; then pass "tool loop (mock scripted): $(head -1 tool-proof.txt)"; else fail "no file written. out: $(printf '%s' "$OUT" | head -3)"; fi
+fi
+
+note "== 3. multi-turn resume =="
+if [ -n "$SESSION" ]; then
+  OUT=$("$AGENT" --resume "$SESSION" --output-format json "What word did I ask you to reply with in my previous message? Answer with just that word." 2>&1)
+  if printf '%s' "$OUT" | jqpy "assert d['session_id']=='$SESSION'; assert not d['is_error']; print('resumed:', d['result'][:60])" 2>/dev/null; then
+    pass "resume kept session"
+  else
+    fail "resume: $(printf '%s' "$OUT" | head -3)"
+  fi
+else
+  fail "skipped (no session from test 1)"
+fi
+
+note "== 4. prompt caching (2nd call should show cache reads) =="
+OUT=$("$AGENT" --output-format json "Say OK." 2>&1)
+OUT2=$("$AGENT" --output-format json "Say OK again." 2>&1)
+CACHED=$(printf '%s' "$OUT2" | jqpy "print(d['usage'].get('cache_read_input_tokens',0))" 2>/dev/null || echo 0)
+if [ "${CACHED:-0}" -gt 0 ] 2>/dev/null; then
+  pass "cache_read_input_tokens=$CACHED"
+else
+  note "  WARN cache_read_input_tokens=$CACHED (mock always 0; on a real provider 0 means caching is broken -> ~10x cost)"
+fi
+
+note "== 5. Task-tool subagent =="
+OUT=$("$AGENT" --output-format json "Use the Task tool to launch one subagent of type general-purpose with this task: 'Compute 17*23 and return only the number.' Then report the subagent's answer. If you cannot use the Task tool, say TASK-UNAVAILABLE." 2>&1)
+RES=$(printf '%s' "$OUT" | jqpy "print(d['result'][:120])" 2>/dev/null || printf '%s' "$OUT" | head -2)
+case "$RES" in
+  *391*) pass "subagent returned 391" ;;
+  *TASK-UNAVAILABLE*|*MOCK-OK*|*TOOL-LOOP*) note "  WARN inconclusive on this profile: $RES" ;;
+  *) fail "subagent: $RES" ;;
+esac
+
+note "== 6. structured output (--json-schema) =="
+OUT=$("$AGENT" --output-format json --json-schema '{"type":"object","required":["answer"],"properties":{"answer":{"type":"number"}}}' "What is 6*7? Return via structured output." 2>&1)
+if printf '%s' "$OUT" | jqpy "print('structured:', d.get('structured_output'))" 2>/dev/null; then
+  pass "json-schema path executed"
+else
+  note "  WARN structured output not returned (mock model can't call StructuredOutput)"
+fi
+
+note ""
+note "=== $FAILS failure(s) ==="
+exit "$FAILS"

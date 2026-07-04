@@ -1,0 +1,978 @@
+{
+ "research": {
+  "glm-model": {
+   "summary": "The user's belief is correct: as of July 2026, the latest frontier GLM model is GLM-5.2 from Z.ai (Zhipu AI). The GLM-5 generation timeline per Z.ai's official release notes: GLM-5 (2026-02-12), GLM-5-Turbo (2026-03-15), GLM-5V-Turbo (2026-04-01), GLM-5.1 (2026-04-07), GLM-5.2 (2026-06-16 open weights/API; rolled out to GLM Coding Plan subscribers 2026-06-13); prior gen was GLM-4.7 (2025-12-22) and GLM-4.7-Flash (2026-01-19). The official Z.ai API model ID is `glm-5.2` (with `glm-5.2[1m]` used inside Claude Code to enable 1M context routing); on OpenRouter it's `z-ai/glm-5.2`; most third-party hosts use the HuggingFace slug `zai-org/GLM-5.2`; Fireworks uses `accounts/fireworks/models/glm-5p2`. Specs: 1M-token context (\"solid 1M\"), 128K max output (131,072 on most providers), MoE with dynamic sparse attention (glm_moe_dsa) \u2014 GitHub README says 744B total / 40B active params (some coverage says 753B, possibly counting MTP layers \u2014 unresolved discrepancy); new IndexShare architecture shares one indexer across every 4 sparse-attention layers (2.9x per-token FLOPs reduction at 1M ctx) and MTP extended to 5 draft tokens. Weights are MIT-licensed on HuggingFace (zai-org/GLM-5.2 and GLM-5.2-FP8, BF16+FP8 checkpoints); the zai-org/GLM-5 GitHub repo is Apache-2.0. Zhipu also shipped \"ZCode,\" its own agent harness, ~July 1-2, 2026.\n\nAgentic-coding benchmarks (official Z.ai numbers from the HF release blog): SWE-bench Pro 62.1 (vs Claude Opus 4.8 69.2, GPT-5.5 58.6, Gemini 3.1 Pro 54.2, DeepSeek-V4-Pro 55.4); Terminal-Bench 2.1: 81.0 with Terminus-2 harness and 82.7 with Claude Code harness (Opus 4.8 85.0, GPT-5.5 84.0, Gemini 3.1 Pro 74.0); FrontierSWE 74.4 (Opus 4.8 75.1, GPT-5.5 72.6); PostTrainBench 34.3 (Opus 4.8 37.2); SWE-Marathon 13.0 (Opus 4.8 26.0); tool-use: MCP-Atlas 76.8 (Opus 4.8 77.8), Tool-Decathlon 48.2 (Opus 4.8 59.9); reasoning: AIME-2026 99.2, GPQA-Diamond 91.2, IMOAnswerBench 91.0. Z.ai did NOT publish a SWE-bench Verified number for 5.2 (they've moved to Pro/FrontierSWE); base GLM-5 (Feb 2026) reported SWE-bench Verified 77.8 vs Claude Opus 4.5 80.9 and GPT-5.2 80.0. Official comparisons are against Opus 4.8, not Sonnet; positioning is \"strongest open-source coding model, ~1-4 pts behind Opus 4.8, beats GPT-5.5 on several long-horizon suites at ~1/6th the cost.\" Tau-bench and BFCL numbers were not officially reported.\n\nProviders: Z.ai first-party API prices GLM-5.2 at $1.40/M input, $4.40/M output, $0.26/M cached input, via OpenAI-compatible base https://api.z.ai/api/paas/v4/ AND a first-class Anthropic-compatible base https://api.z.ai/api/anthropic (official Claude Code integration; env: ANTHROPIC_BASE_URL + ANTHROPIC_AUTH_TOKEN, models glm-5.2 / glm-4.7). OpenRouter (`z-ai/glm-5.2`) aggregates ~28 endpoints from $0.84/$2.64 (StreamLake) up; key named providers on it: Novita $0.91/$2.86 (fp8, 1M), DeepInfra $0.93/$3.00 (fp4, 1M; $0.18 cached direct), SiliconFlow $1.30/$4.09 (fp8, 1M), Together $1.40/$4.40 (fp4, 262K ctx \u2014 NOT 1M), Fireworks $1.40/$4.40 (1M; \"Fast\" tier $2.10/$6.60), Z.AI itself $1.40/$4.40, plus Baidu, Alibaba, Cloudflare, DigitalOcean, Friendli, Parasail, Venice, Phala, GMICloud, AtlasCloud, io.net, AkashML, WandB, Morph, Decart, Wafer, Inceptron, Ambient, DekaLLM. Baseten serves it at $1.40/$4.40 (~280+ tok/s, claims fastest per Artificial Analysis, NVFP4 on Blackwell). Cerebras does NOT serve GLM-5.2 \u2014 its catalog has only `zai-glm-4.7` in preview. Groq serves no GLM models at all. Anthropic-compatible (/v1/messages) availability \u2014 the critical finding: YES with documented endpoints at Z.ai (api.z.ai/api/anthropic), DeepInfra (api.deepinfra.com/anthropic), Fireworks (api.fireworks.ai/inference + FireConnect CLI), Together (Anthropic Messages API advertised on model page), Novita (api.novita.ai/anthropic), SiliconFlow (dual OpenAI+Anthropic), Baseten (ANTHROPIC_BASE_URL=https://inference.baseten.co per their harness guide, though marketing pages only mention OpenAI-compat). OpenRouter has an Anthropic-compatible \"Anthropic Skin\" (ANTHROPIC_BASE_URL=https://openrouter.ai/api) but explicitly guarantees it ONLY for Anthropic first-party models \u2014 using GLM-5.2 through it is unsupported; GLM via OpenRouter is officially OpenAI-compatible only.",
+   "facts": [
+    {
+     "claim": "The latest GLM generation is GLM-5.x; the current flagship is GLM-5.2, released 2026-06-16 (API/open weights), with API model ID `glm-5.2` on Z.ai",
+     "source": "https://docs.z.ai/release-notes/new-released",
+     "confidence": "verified"
+    },
+    {
+     "claim": "GLM-5.2 rolled out to GLM Coding Plan subscribers on 2026-06-13, three days before open weights/release notes on 2026-06-16",
+     "source": "https://www.digitalapplied.com/blog/glm-5-2-zai-flagship-coding-plan-release",
+     "confidence": "likely"
+    },
+    {
+     "claim": "GLM-5 series release dates: GLM-5 2026-02-12, GLM-5-Turbo 2026-03-15, GLM-5V-Turbo 2026-04-01, GLM-5.1 2026-04-07, GLM-5.2 2026-06-16; prior: GLM-4.7 2025-12-22, GLM-4.7-Flash 2026-01-19, GLM-4.6 2025-09-30",
+     "source": "https://docs.z.ai/release-notes/new-released",
+     "confidence": "verified"
+    },
+    {
+     "claim": "GLM-5.2 has a 1M-token context window and 128K max output tokens on the Z.ai API",
+     "source": "https://docs.z.ai/guides/llm/glm-5.2",
+     "confidence": "verified"
+    },
+    {
+     "claim": "GLM-5/5.1/5.2 are MoE models with 744B total / 40B active parameters per the official GitHub README (some sources including the HF blog state 753B total \u2014 unresolved discrepancy, possibly MTP layers)",
+     "source": "https://github.com/zai-org/GLM-5",
+     "confidence": "verified"
+    },
+    {
+     "claim": "GLM-5.2 weights are MIT-licensed (HF model card metadata 'license: mit'), released on HuggingFace as zai-org/GLM-5.2 (BF16) and zai-org/GLM-5.2-FP8; the GitHub code repo is Apache-2.0",
+     "source": "https://huggingface.co/zai-org/GLM-5.2/raw/main/README.md",
+     "confidence": "verified"
+    },
+    {
+     "claim": "GLM-5.2 architecture: glm_moe_dsa (MoE + dynamic sparse attention); IndexShare reuses one indexer across every 4 sparse-attention layers cutting per-token FLOPs 2.9x at 1M context; MTP extended to 5 draft tokens; technical report arXiv:2602.15763 'GLM-5: from Vibe Coding to Agentic Engineering' (submitted 2026-02-17)",
+     "source": "https://arxiv.org/abs/2602.15763",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Official GLM-5.2 coding benchmarks: SWE-bench Pro 62.1 (Opus 4.8: 69.2, GPT-5.5: 58.6, Gemini 3.1 Pro: 54.2), Terminal-Bench 2.1: 81.0 Terminus-2 / 82.7 Claude Code harness (Opus 4.8: 85.0, GPT-5.5: 84.0), FrontierSWE 74.4 (Opus 4.8: 75.1, GPT-5.5: 72.6), PostTrainBench 34.3, SWE-Marathon 13.0 (Opus 4.8: 26.0)",
+     "source": "https://huggingface.co/blog/zai-org/glm-52-blog",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Official GLM-5.2 tool-use/agentic benchmarks: MCP-Atlas 76.8 (Opus 4.8: 77.8, GPT-5.5: 75.3), Tool-Decathlon 48.2 (Opus 4.8: 59.9, GPT-5.5: 55.6); reasoning: AIME-2026 99.2, GPQA-Diamond 91.2, IMOAnswerBench 91.0",
+     "source": "https://huggingface.co/blog/zai-org/glm-52-blog",
+     "confidence": "verified"
+    },
+    {
+     "claim": "No official SWE-bench Verified score was published for GLM-5.2; GLM-5 (Feb 2026) scored 77.8 on SWE-bench Verified vs Claude Opus 4.5 at 80.9 and GPT-5.2 at 80.0",
+     "source": "https://wandb.ai/byyoung3/ml-news/reports/GLM-5-Benchmark-Scores---VmlldzoxNTkwOTk2MQ",
+     "confidence": "likely"
+    },
+    {
+     "claim": "Z.ai first-party pricing: GLM-5.2 and GLM-5.1 both $1.40/M input, $4.40/M output, $0.26/M cached input; GLM-5 $1.00/$3.20 ($0.20 cached)",
+     "source": "https://docs.z.ai/guides/overview/pricing",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Z.ai exposes an official Anthropic-compatible endpoint at https://api.z.ai/api/anthropic for Claude Code (ANTHROPIC_BASE_URL + ANTHROPIC_AUTH_TOKEN; recommended models glm-5.2 for Sonnet/Opus slots, glm-4.7 for Haiku); OpenAI-compatible base is https://api.z.ai/api/paas/v4/",
+     "source": "https://docs.z.ai/devpack/tool/claude",
+     "confidence": "verified"
+    },
+    {
+     "claim": "In Claude Code, the identifier glm-5.2[1m] enables the 1M context tier on the Z.ai coding plan",
+     "source": "https://www.digitalapplied.com/blog/run-glm-5-2-inside-claude-code-setup-guide",
+     "confidence": "likely"
+    },
+    {
+     "claim": "OpenRouter serves GLM-5.2 as `z-ai/glm-5.2` with ~28 endpoints; cheapest StreamLake $0.84/$2.64; named providers include Novita $0.91/$2.86 (fp8, 1M ctx), DeepInfra $0.93/$3.00 (fp4, 1M ctx, 32k out), SiliconFlow $1.30/$4.09 (fp8, 1M ctx, 262K out), Together $1.40/$4.40 (262K ctx), Fireworks $1.40/$4.40 (1M ctx; Fast tier $2.10/$6.60), Z.AI $1.40/$4.40, plus Baidu, Alibaba, Cloudflare, DigitalOcean, Friendli, Parasail, Venice, Phala, GMICloud, AtlasCloud, io.net, AkashML, WandB, Morph, Decart, Wafer, Inceptron, Ambient, DekaLLM",
+     "source": "https://openrouter.ai/api/v1/models/z-ai/glm-5.2/endpoints",
+     "confidence": "verified"
+    },
+    {
+     "claim": "OpenRouter's Anthropic-compatible 'Anthropic Skin' (ANTHROPIC_BASE_URL=https://openrouter.ai/api) is only guaranteed for Anthropic first-party models \u2014 non-Anthropic models like GLM-5.2 are not supported through it; GLM on OpenRouter is OpenAI-compatible API only",
+     "source": "https://openrouter.ai/blog/tutorials/claude-code-openrouter/",
+     "confidence": "verified"
+    },
+    {
+     "claim": "DeepInfra serves zai-org/GLM-5.2 at $0.93/M in, $3.00/M out, $0.18/M cached, fp4, 1,048,576-token context, and exposes an Anthropic-compatible Messages API at https://api.deepinfra.com/anthropic usable by Claude Code and Anthropic SDKs",
+     "source": "https://deepinfra.com/zai-org/GLM-5.2 and https://docs.deepinfra.com/integrations/anthropic",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Together AI serves zai-org/GLM-5.2 at $1.40/$4.40 ($0.26 cached), 256K context (not 1M), FP4, with BOTH an OpenAI-compatible endpoint and an Anthropic Messages API",
+     "source": "https://www.together.ai/models/glm-52",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Fireworks serves GLM 5.2 day-zero as accounts/fireworks/models/glm-5p2 at $1.40/$4.40 ($0.26 cached), 1M context, with OpenAI-compatible https://api.fireworks.ai/inference/v1 AND an Anthropic-compatible endpoint https://api.fireworks.ai/inference plus FireConnect Claude Code integration (`fireconnect on --opus glm-5p2`)",
+     "source": "https://fireworks.ai/blog/glm-5p2",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Novita serves GLM-5.2 (fp8, 1M ctx; $0.91/$2.86 per its OpenRouter endpoint) and offers an Anthropic-compatible endpoint at https://api.novita.ai/anthropic for Claude Code",
+     "source": "https://blogs.novita.ai/glm-5-claude-code-cost-effective-coding-ai/",
+     "confidence": "verified"
+    },
+    {
+     "claim": "SiliconFlow serves GLM-5.2 (1M context; $1.30/$4.09 per its OpenRouter endpoint) with APIs that are both OpenAI- and Anthropic-compatible, dropping into Claude Code/Cline with a base URL swap",
+     "source": "https://www.siliconflow.com/blog/glm-5.2-now-on-siliconflow-1m-context-long-horizon-engineering-near-opus-coding",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Baseten serves zai-org/GLM-5.2 at $1.40/$4.40 (also GLM 5.1 $1.30/$4.30, GLM 5 $0.95/$3.15, GLM 4.7 $0.60/$2.20), claims fastest GLM-5.2 API at 280+ tok/s (NVFP4 on Blackwell, per Artificial Analysis), OpenAI-compatible at https://inference.baseten.co/v1, and supports Claude Code via ANTHROPIC_BASE_URL=https://inference.baseten.co (Anthropic-compatible endpoint documented in their harness blog, not on marketing pages)",
+     "source": "https://www.baseten.co/blog/how-to-run-glm-52-in-any-harness/ and https://www.baseten.co/products/model-apis/",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Cerebras does NOT serve GLM-5.2: its inference catalog lists only `zai-glm-4.7` (355B, preview) alongside gpt-oss-120b and gemma-4-31b",
+     "source": "https://inference-docs.cerebras.ai/models/overview",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Groq serves no GLM/Zhipu models at all (catalog: Llama, GPT-OSS, Whisper, Qwen, Kimi K2, Compound)",
+     "source": "https://console.groq.com/docs/models",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Zhipu released 'ZCode', an agent harness for GLM-5.2, around 2026-07-01/02, positioned against Anthropic's Claude Code",
+     "source": "https://www.scmp.com/tech/tech-trends/article/3359170/zhipu-ai-releases-harness-glm-52-model-chinese-firm-takes-aim-anthropic",
+     "confidence": "likely"
+    },
+    {
+     "claim": "GLM-5.2 is also available on Lambda, Friendli, Vercel AI Gateway, Ollama (library/glm-5.2), and Cloudflare Workers AI, beyond the providers explicitly asked about",
+     "source": "https://lambda.ai/inference-models/zai-org/glm-5.2",
+     "confidence": "likely"
+    },
+    {
+     "claim": "GLM Coding Plan quota consumption for GLM-5.2: 3x during peak hours, 2x off-peak (promotional 1x off-peak through end of September 2026)",
+     "source": "https://huggingface.co/blog/zai-org/glm-52-blog",
+     "confidence": "verified"
+    }
+   ],
+   "sources": [
+    "https://docs.z.ai/release-notes/new-released",
+    "https://docs.z.ai/guides/llm/glm-5.2",
+    "https://docs.z.ai/guides/overview/pricing",
+    "https://docs.z.ai/devpack/tool/claude",
+    "https://huggingface.co/zai-org/GLM-5.2",
+    "https://huggingface.co/zai-org/GLM-5.2/raw/main/README.md",
+    "https://huggingface.co/blog/zai-org/glm-52-blog",
+    "https://github.com/zai-org/GLM-5",
+    "https://arxiv.org/abs/2602.15763",
+    "https://openrouter.ai/z-ai/glm-5.2",
+    "https://openrouter.ai/api/v1/models/z-ai/glm-5.2/endpoints",
+    "https://openrouter.ai/blog/tutorials/claude-code-openrouter/",
+    "https://deepinfra.com/zai-org/GLM-5.2",
+    "https://docs.deepinfra.com/integrations/anthropic",
+    "https://www.together.ai/models/glm-52",
+    "https://fireworks.ai/blog/glm-5p2",
+    "https://blogs.novita.ai/glm-5-claude-code-cost-effective-coding-ai/",
+    "https://www.siliconflow.com/blog/glm-5.2-now-on-siliconflow-1m-context-long-horizon-engineering-near-opus-coding",
+    "https://www.baseten.co/blog/how-to-run-glm-52-in-any-harness/",
+    "https://www.baseten.co/products/model-apis/",
+    "https://www.baseten.co/blog/how-we-built-the-worlds-fastest-api-for-glm-52/",
+    "https://inference-docs.cerebras.ai/models/overview",
+    "https://console.groq.com/docs/models",
+    "https://www.scmp.com/tech/tech-trends/article/3359170/zhipu-ai-releases-harness-glm-52-model-chinese-firm-takes-aim-anthropic",
+    "https://venturebeat.com/technology/z-ais-open-weights-glm-5-2-beats-gpt-5-5-on-multiple-long-horizon-coding-benchmarks-for-1-6th-the-cost",
+    "https://wandb.ai/byyoung3/ml-news/reports/GLM-5-Benchmark-Scores---VmlldzoxNTkwOTk2MQ",
+    "https://www.digitalapplied.com/blog/run-glm-5-2-inside-claude-code-setup-guide",
+    "https://benchlm.ai/models/glm-5-2",
+    "https://artificialanalysis.ai/models/glm-5-2/providers"
+   ],
+   "open_questions": [
+    "Exact total parameter count: GitHub README says 744B total/40B active, while the HF blog and some coverage say 753B (and one host page says ~743B/39B active) \u2014 likely a with/without-MTP-layers counting difference; the arXiv PDF (2602.15763) would settle it but wasn't parsed",
+    "No official SWE-bench Verified score exists for GLM-5.2 (Z.ai now reports SWE-bench Pro/FrontierSWE); third-party harness runs may exist but weren't found",
+    "No official tau-bench or BFCL scores for GLM-5.2 (Z.ai substitutes MCP-Atlas and Tool-Decathlon for tool use)",
+    "Official Z.ai comparisons target Claude Opus 4.8/4.7 only \u2014 no direct Claude Sonnet comparison was published; independent head-to-heads vs Sonnet would need leaderboard digging (e.g. benchlm.ai full data, Artificial Analysis)",
+    "Baseten's Anthropic-compatible endpoint appears only in its harness blog (ANTHROPIC_BASE_URL=https://inference.baseten.co), not in formal API docs \u2014 exact /v1/messages path and feature coverage (thinking blocks, token counting) unconfirmed",
+    "DeepInfra shows 32K max output on its OpenRouter endpoint vs 1M context direct \u2014 direct-endpoint max output tokens unconfirmed",
+    "Whether Cerebras plans to add GLM-5.x (currently only zai-glm-4.7 preview) and whether its zai-glm-4.7 endpoint supports the Anthropic protocol",
+    "GLM Coding Plan subscription tier prices (monthly $) were not captured, only the 3x/2x quota multipliers"
+   ]
+  },
+  "claude-code-3p": {
+   "summary": "OFFICIAL MECHANISM (mid-2026): Claude Code's docs (now hosted at code.claude.com) have a formal multi-page \"LLM gateway\" section: overview (/en/llm-gateway), developer setup (/en/llm-gateway-connect), and a full API contract (/en/llm-gateway-protocol). The core knobs: ANTHROPIC_BASE_URL points Claude Code at any endpoint speaking the Anthropic Messages format (must serve streaming SSE POST /v1/messages; /v1/messages/count_tokens is optional \u2014 Claude Code falls back to local token estimation). Credentials: ANTHROPIC_AUTH_TOKEN \u2192 \"Authorization: Bearer\" header; ANTHROPIC_API_KEY \u2192 \"x-api-key\" header; apiKeyHelper script \u2192 both headers (cached 5 min, tunable via CLAUDE_CODE_API_KEY_HELPER_TTL_MS). Set in shell or the \"env\" block of ~/.claude/settings.json. Model selection: ANTHROPIC_MODEL/--model/ /model for the session; alias-resolution vars ANTHROPIC_DEFAULT_OPUS_MODEL, ANTHROPIC_DEFAULT_SONNET_MODEL, ANTHROPIC_DEFAULT_HAIKU_MODEL (plus new ANTHROPIC_DEFAULT_FABLE_MODEL); ANTHROPIC_SMALL_FAST_MODEL is officially DEPRECATED in favor of ANTHROPIC_DEFAULT_HAIKU_MODEL; CLAUDE_CODE_SUBAGENT_MODEL forces one model for all subagents/agent teams. Behind a custom base URL Claude Code passes any model string through without validation. Extras: ANTHROPIC_CUSTOM_MODEL_OPTION(_NAME/_DESCRIPTION) adds a /model picker entry; CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1 queries the gateway's GET /v1/models \u2014 but discovery IGNORES model ids not starting with \"claude\" or \"anthropic\", so third-party names (glm-5.2, kimi-k2.7-code) never appear via discovery and must be set via env vars. Official stance, verbatim: Anthropic \"doesn't support routing Claude Code to non-Claude models through any gateway.\" Setting a gateway credential replaces claude.ai subscription auth (subscription limits stop applying; traffic is billed to the credential owner).\n\nZ.AI GLM CODING PLAN (official first-party Claude Code integration): base URL https://api.z.ai/api/anthropic with ANTHROPIC_AUTH_TOKEN=<Z.ai API key> (from z.ai/manage-apikey/apikey-list); setup via `npx @z_ai/coding-helper`, a shell script (macOS/Linux), or manually editing ~/.claude/settings.json (their example also sets API_TIMEOUT_MS=3000000). Default model mapping is GLM-4.7 for all three tiers (opus/sonnet/haiku vars all = GLM-4.7); to run the flagship you set ANTHROPIC_DEFAULT_SONNET_MODEL / _OPUS_MODEL = \"glm-5.2[1m]\" (the [1m] suffix enables GLM's 1M context; also set CLAUDE_CODE_AUTO_COMPACT_WINDOW=1000000) and ANTHROPIC_DEFAULT_HAIKU_MODEL=\"glm-4.5-air\". Claude Code /effort maps: low/medium/high\u2192GLM \"high\", xhigh/max/ultracode\u2192GLM \"max\". Plans include GLM-5.2, GLM-5-Turbo, GLM-4.7, GLM-4.5-Air on every tier. Quotas (official docs.z.ai): Lite ~80 prompts/5h + ~400/week, Pro ~400/5h + ~2,000/week, Max ~1,600/5h + ~8,000/week, where \"one prompt \u2248 15\u201320 model invocations\"; GLM-5.2/GLM-5-Turbo consume 3\u00d7 quota during peak (14:00\u201318:00 UTC+8) and 2\u00d7 off-peak (1\u00d7 off-peak promo through Sept 30). Pricing: official docs say \"starting at 18 USD/month\"; third-party tracker (updated 2026-07-04) lists Lite $18/mo, Pro $72/mo, Max $160/mo with a 30%-off promo ($12.60/$50.40/$112) through Sept 2026 \u2014 tier prices are consistent but only the $18 floor is first-party-verified. Plans bundle Vision/Web-Search/Web-Reader/Zread MCPs (Web-search MCP allowance ~100/1,000/4,000 calls/mo by tier), compensating for Claude Code's WebSearch tool being Anthropic-server-side only. Same pattern is offered officially by DeepSeek (ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic; claude-opus*\u2192deepseek-v4-pro, claude-sonnet/haiku*\u2192deepseek-v4-flash; cache_control and anthropic-beta headers IGNORED, images/documents unsupported, thinking budget_tokens ignored) and Moonshot Kimi (ANTHROPIC_BASE_URL=https://api.moonshot.ai/anthropic, all model vars incl. CLAUDE_CODE_SUBAGENT_MODEL = kimi-k2.7-code, plus ENABLE_TOOL_SEARCH=false and CLAUDE_CODE_AUTO_COMPACT_WINDOW=262144). OpenRouter also now documents direct use: ANTHROPIC_BASE_URL=https://openrouter.ai/api (Anthropic-compatible endpoint, no router needed), ANTHROPIC_AUTH_TOKEN=<OpenRouter key>, ANTHROPIC_API_KEY explicitly empty; its doc shows model ids like \"~anthropic/claude-opus-latest\" and claims thinking blocks + native tool use pass through, while warning \"Claude Code is optimized for Anthropic models and may not work correctly with other providers.\"\n\nPROXIES: musistudio/claude-code-router (35.6k stars, MIT, TypeScript, active) has PIVOTED from the classic `ccr code` CLI + ~/.claude-code-router/config.json to \"Claude Code Router Desktop\": a desktop app (macOS/Windows/Linux) running a local gateway on http://localhost:8080, config in SQLite (legacy config.json read once for migration), UI-driven Providers / conditional+model-prefix routing rules with fallbacks / request rewrites / \"fusion models\" (base model + vision/web-search/MCP bolt-ons), and Agent Config panels that launch Claude Code, Codex, or ZCode through the router. Providers: OpenAI-compatible, Anthropic Messages, Gemini, OpenRouter, DeepSeek, SiliconFlow, Moonshot, Kimi Code, Mistral, Z.AI, Bailian, custom. It carries 824 open issues; the emblematic one (#1378) shows DeepSeek V4 thinking mode + tool calls returning 400 on every multi-turn request because Claude Code strips reasoning_content/thinking blocks and the router doesn't re-inject them \u2014 and the router's transformer hooks don't even execute on the tool-use code path (open, no fix). Rust alternative: 9j/claude-code-mux (failover, 15+ providers). LITELLM: the proxy natively serves the Anthropic /v1/messages spec (docs.litellm.ai/docs/anthropic_unified) translating to \"all LiteLLM supported providers\" (OpenAI, Gemini, Vertex, Bedrock, etc.) with streaming, tools, and thinking supported; the official Claude Code tutorial sets ANTHROPIC_BASE_URL=http://0.0.0.0:4000 (unified) or :4000/anthropic (passthrough), maps model names in config.yaml model_list, and notes Bedrock needs CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1 and the bedrock/invoke/ prefix; LiteLLM even has a dedicated \"Claude Code - Prompt Cache Routing\" tutorial. Anthropic's own gateway docs name LiteLLM as a compatible gateway product.\n\nPITFALLS RUNNING NON-ANTHROPIC MODELS: (1) Thinking/adaptive-reasoning is the top breakage class: Claude Code sends thinking:{\"type\":\"adaptive\"} for Claude \u22654.6 AND \"treats model names it doesn't recognize, such as gateway aliases, as current models that receive the field\" \u2192 400 \"Input tag 'adaptive' found\" on upstreams that don't accept it; CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING=1 only helps on Opus/Sonnet 4.6. Claude Code auto-retries and disables a rejected capability (thinking field, thinking signatures) for the rest of the conversation \u2014 but only if the gateway forwards upstream error bodies UNMODIFIED; wrapping errors breaks recovery. Reasoning-required models (DeepSeek V4) hard-fail after the first tool call (CCR #1378, cc-switch #3246). (2) Beta-field 400s: \"Extra inputs are not permitted\"/context_management/tool schema fields (strict, defer_loading)/output_config \u2192 set CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1. (3) Prompt caching: works only if the endpoint honors cache_control; DeepSeek's Anthropic endpoint ignores it; any OpenAI-wire-format hop (OpenRouter chat_completions mode, generic OpenAI-compatible proxies) silently drops cache markers \u2014 documented ~10\u00d7 cost inflation on agent sessions (vscode issues #312939/#312940); DISABLE_PROMPT_CACHING(_HAIKU/_SONNET/_OPUS/_FABLE) env vars exist client-side. (4) WebSearch is an Anthropic server-side tool: unsupported on Bedrock (\"Claude Code hides the WebSearch tool entirely\") and on third-party base URLs; Z.ai substitutes a bundled Web Search MCP. (5) Subagents (Task tool) DO work generically \u2014 they're client-side and hit the same endpoint (the gateway protocol even defines x-claude-code-agent-id / x-claude-code-parent-agent-id headers) \u2014 but built-in subagents have hardcoded Claude model names ignoring the parent model (anthropics/claude-code #31490), so providers instruct pinning CLAUDE_CODE_SUBAGENT_MODEL; community reports cite \"sub-agents that never return\" on weaker models. (6) Plan mode is mechanically client-side (ExitPlanMode tool) and works, but weaker tool-calling models \"narrate what they would do instead of emitting a tool call\" or stall agentic loops; opusplan switches via the DEFAULT_OPUS/SONNET vars so both must be mapped. (7) Identity quirk: system prompt hardcodes \"Claude ... by Anthropic\" even when the backend is DeepSeek/GLM (anthropics/claude-code #69067). (8) Gateways enforcing smaller context windows need CLAUDE_CODE_AUTO_COMPACT_WINDOW and CLAUDE_CODE_MAX_OUTPUT_TOKENS tuned (both Kimi and Z.ai officially set them).",
+   "facts": [
+    {
+     "claim": "Official Claude Code gateway docs: ANTHROPIC_BASE_URL points Claude Code at any gateway exposing the Anthropic Messages format; Anthropic explicitly 'doesn't support routing Claude Code to non-Claude models through any gateway'.",
+     "source": "https://code.claude.com/docs/en/llm-gateway",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Credential mapping: ANTHROPIC_AUTH_TOKEN is sent as 'Authorization: Bearer', ANTHROPIC_API_KEY as 'x-api-key', and an apiKeyHelper value in both headers; wrong variable \u2192 401. Set via shell export or the env block of ~/.claude/settings.json; /status shows active base URL and credential source.",
+     "source": "https://code.claude.com/docs/en/llm-gateway-connect",
+     "confidence": "verified"
+    },
+    {
+     "claim": "While a gateway credential (ANTHROPIC_AUTH_TOKEN/ANTHROPIC_API_KEY/apiKeyHelper) is active, the claude.ai subscription is not used and its usage limits don't apply; traffic is billed to the credential owner. Setting only ANTHROPIC_BASE_URL without a credential keeps the subscription login active.",
+     "source": "https://code.claude.com/docs/en/llm-gateway",
+     "confidence": "verified"
+    },
+    {
+     "claim": "ANTHROPIC_SMALL_FAST_MODEL is deprecated in favor of ANTHROPIC_DEFAULT_HAIKU_MODEL. Alias-resolution env vars: ANTHROPIC_DEFAULT_FABLE_MODEL, ANTHROPIC_DEFAULT_OPUS_MODEL (also opusplan plan phase), ANTHROPIC_DEFAULT_SONNET_MODEL (opusplan execution phase), ANTHROPIC_DEFAULT_HAIKU_MODEL (also background functionality), CLAUDE_CODE_SUBAGENT_MODEL (all subagents/agent teams, overrides per-invocation model).",
+     "source": "https://code.claude.com/docs/en/model-config",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Behind an LLM gateway or custom ANTHROPIC_BASE_URL, Claude Code passes any model string through without validating it (validation only runs on the Anthropic API). ANTHROPIC_CUSTOM_MODEL_OPTION(_NAME/_DESCRIPTION) adds a custom /model picker entry; _NAME/_DESCRIPTION companion vars also work behind gateways.",
+     "source": "https://code.claude.com/docs/en/model-config",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Gateway model discovery (CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1, Claude Code \u2265v2.1.129) queries GET /v1/models?limit=1000 at startup but ignores entries whose id doesn't begin with 'claude' or 'anthropic' \u2014 third-party model names like glm-5.2 or kimi-k2.7-code can never appear via discovery and must be configured through env vars.",
+     "source": "https://code.claude.com/docs/en/llm-gateway-protocol",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Gateway protocol: required endpoint is streaming POST /v1/messages (requests hit /v1/messages?beta=true); /v1/messages/count_tokens is optional (Claude Code estimates locally without it); anthropic-beta and anthropic-version headers must be forwarded verbatim; subagent requests carry x-claude-code-agent-id and x-claude-code-parent-agent-id headers, sessions carry x-claude-code-session-id.",
+     "source": "https://code.claude.com/docs/en/llm-gateway-protocol",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Claude Code sends thinking:{\"type\":\"adaptive\"} for Claude 4.6+ and 'treats model names it doesn't recognize, such as gateway aliases, as current models that receive the field' \u2014 upstreams that don't accept adaptive thinking return 400 naming 'thinking' or \"Input tag 'adaptive' found\"; CLAUDE_CODE_DISABLE_ADAPTIVE_THINKING=1 is a workaround only on Opus 4.6/Sonnet 4.6.",
+     "source": "https://code.claude.com/docs/en/llm-gateway-protocol",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Claude Code auto-retries and disables rejected capabilities (thinking field, thinking signatures, mid-conversation system messages) for the rest of the conversation, but retry matching is done on upstream error wording \u2014 a gateway that wraps/rewrites error bodies breaks this recovery. CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1 suppresses pre-release body fields (context_management, tool schema fields like strict/defer_loading) that cause 400 'Extra inputs are not permitted' on non-Anthropic upstreams.",
+     "source": "https://code.claude.com/docs/en/llm-gateway-protocol",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Client-side prompt-caching kill switches exist: DISABLE_PROMPT_CACHING=1 (all models) and per-tier DISABLE_PROMPT_CACHING_HAIKU/_SONNET/_OPUS/_FABLE.",
+     "source": "https://code.claude.com/docs/en/model-config",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Z.ai's official Claude Code integration: ANTHROPIC_BASE_URL=https://api.z.ai/api/anthropic, ANTHROPIC_AUTH_TOKEN=<Z.ai API key from z.ai/manage-apikey/apikey-list>; setup via `npx @z_ai/coding-helper`, shell script, or manual ~/.claude/settings.json env block (their example adds API_TIMEOUT_MS=3000000); default model mapping sets ANTHROPIC_DEFAULT_OPUS/SONNET/HAIKU_MODEL all to GLM-4.7.",
+     "source": "https://docs.z.ai/devpack/tool/claude",
+     "confidence": "verified"
+    },
+    {
+     "claim": "To run GLM-5.2 in Claude Code, Z.ai officially instructs: ANTHROPIC_DEFAULT_SONNET_MODEL and ANTHROPIC_DEFAULT_OPUS_MODEL = \"glm-5.2[1m]\" ([1m] suffix enables 1M context, requires latest Claude Code), ANTHROPIC_DEFAULT_HAIKU_MODEL = \"glm-4.5-air\", CLAUDE_CODE_AUTO_COMPACT_WINDOW = \"1000000\"; Claude Code effort low/medium/high maps to GLM 'high', xhigh/max/ultracode maps to GLM 'max'.",
+     "source": "https://docs.z.ai/devpack/latest-model",
+     "confidence": "verified"
+    },
+    {
+     "claim": "GLM Coding Plan quotas (official): Lite ~80 prompts/5h and ~400/week; Pro ~400/5h and ~2,000/week; Max ~1,600/5h and ~8,000/week; one 'prompt' \u2248 15\u201320 model invocations; GLM-5.2 and GLM-5-Turbo consume 3\u00d7 quota during peak hours (14:00\u201318:00 UTC+8) and 2\u00d7 off-peak (off-peak reduced to 1\u00d7 through Sept 30 promo); plans include GLM-5.2, GLM-5-Turbo, GLM-4.7 (and GLM-4.5-Air); Vision/Web-Search/Web-Reader/Zread MCPs bundled; pricing 'starting at 18 USD per month'.",
+     "source": "https://docs.z.ai/devpack/overview",
+     "confidence": "verified"
+    },
+    {
+     "claim": "GLM Coding Plan tier prices as of July 2026: Lite $18/mo, Pro $72/mo, Max $160/mo, with a 30% promo through September 2026 ($12.60/$50.40/$112); Web-search MCP allowances ~100/1,000/4,000 calls per month by tier.",
+     "source": "https://www.aipricing.guru/z-ai-subscription-pricing/",
+     "confidence": "likely"
+    },
+    {
+     "claim": "musistudio/claude-code-router (35.6k stars, MIT, TypeScript, ~484 commits, 824 open issues) has pivoted to 'Claude Code Router Desktop': a desktop app whose local gateway listens on http://localhost:8080, config stored in SQLite (~/.claude-code-router/config.sqlite; legacy config.json read once for migration), with UI-configured providers, conditional/model-prefix routing rules with fallbacks, request rewrites, 'fusion models' (base model + vision/web-search/MCP), and Agent Config launching Claude Code, Codex, or ZCode through the router. Providers: OpenAI-compatible, Anthropic Messages, Gemini, OpenRouter, DeepSeek, SiliconFlow, Moonshot, Kimi Code, Mistral, Z.AI, Bailian, custom.",
+     "source": "https://github.com/musistudio/claude-code-router",
+     "confidence": "verified"
+    },
+    {
+     "claim": "claude-code-router issue #1378 (open): DeepSeek V4 Pro/Flash thinking mode + tool calls \u2192 400 on every multi-turn request after the first tool call because Claude Code strips reasoning_content/thinking blocks and the router doesn't re-inject them; the router's transformer/extensibility hooks are bypassed entirely on the /v1/messages tool-use code path, so user-space workarounds (custom transformers, api_base_url override, local proxy) all fail.",
+     "source": "https://github.com/musistudio/claude-code-router/issues/1378",
+     "confidence": "verified"
+    },
+    {
+     "claim": "OpenRouter officially documents direct Claude Code use without any router: export ANTHROPIC_BASE_URL=https://openrouter.ai/api (Anthropic-compatible endpoint), ANTHROPIC_AUTH_TOKEN=<OpenRouter key>, ANTHROPIC_API_KEY set explicitly empty; doc shows model ids of the form '~anthropic/claude-opus-latest' for the ANTHROPIC_DEFAULT_*_MODEL and CLAUDE_CODE_SUBAGENT_MODEL vars; claims thinking blocks and native tool use pass through; warns 'Claude Code is optimized for Anthropic models and may not work correctly with other providers'.",
+     "source": "https://openrouter.ai/docs/cookbook/coding-agents/claude-code-integration",
+     "confidence": "verified"
+    },
+    {
+     "claim": "LiteLLM proxy natively serves the Anthropic /v1/messages spec at <proxy>/v1/messages in front of 'all LiteLLM supported providers' (OpenAI gpt-*, Gemini, Vertex, Bedrock, etc.) with streaming, tools/tool_choice, and thinking (budget_tokens) supported; models are aliased via config.yaml model_list.",
+     "source": "https://docs.litellm.ai/docs/anthropic_unified",
+     "confidence": "verified"
+    },
+    {
+     "claim": "LiteLLM's official Claude Code tutorial: set ANTHROPIC_BASE_URL=http://0.0.0.0:4000 (unified endpoint, recommended) or http://0.0.0.0:4000/anthropic (passthrough); for Bedrock upstreams set CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1 to avoid invalid-beta-flag errors and use the bedrock/invoke/ (not converse/) prefix; 1M context needs the '[1m]' suffix quoted in the shell.",
+     "source": "https://docs.litellm.ai/docs/tutorials/claude_responses_api",
+     "confidence": "verified"
+    },
+    {
+     "claim": "DeepSeek's official Anthropic-compatible endpoint: ANTHROPIC_BASE_URL=https://api.deepseek.com/anthropic; claude-opus* names map to deepseek-v4-pro, claude-sonnet*/claude-haiku* map to deepseek-v4-flash (unknown names \u2192 deepseek-v4-flash); cache_control, anthropic-beta/anthropic-version headers, top_k, mcp_servers are IGNORED; images, documents, redacted thinking, code-execution tools are NOT supported; thinking supported but budget_tokens ignored.",
+     "source": "https://api-docs.deepseek.com/guides/anthropic_api",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Moonshot Kimi's official Claude Code setup: ANTHROPIC_BASE_URL=https://api.moonshot.ai/anthropic, ANTHROPIC_AUTH_TOKEN=<Moonshot key>, and ANTHROPIC_MODEL / ANTHROPIC_DEFAULT_OPUS_MODEL / _SONNET_ / _HAIKU_ / CLAUDE_CODE_SUBAGENT_MODEL all set to kimi-k2.7-code, plus ENABLE_TOOL_SEARCH=false and CLAUDE_CODE_AUTO_COMPACT_WINDOW=262144; thinking toggled in-session ('Thinking on' indicator).",
+     "source": "https://platform.kimi.ai/docs/guide/agent-support",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Claude Code's WebSearch tool is a server-side Anthropic tool: unavailable on Amazon Bedrock (Claude Code hides the tool entirely there) and on Google Cloud only in basic form; it is not served by third-party Anthropic-compatible endpoints, which is why Z.ai bundles a Web-Search MCP as a substitute.",
+     "source": "https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool",
+     "confidence": "likely"
+    },
+    {
+     "claim": "Prompt caching silently breaks whenever Claude models (or Claude Code traffic) route through an OpenAI-wire-format hop: cache_control markers are never transmitted (OpenRouter chat_completions api_mode, generic OpenAI-compatible proxies), making long agent sessions ~10\u00d7 more expensive (e.g. 19K-token system prompt: ~$0.057/call uncached vs ~$0.006 cached at Sonnet pricing); documented in microsoft/vscode issues #312939 and #312940. OpenRouter's native cache_control support offers 5-min and 1-hour TTLs when the Anthropic wire format is preserved.",
+     "source": "https://github.com/microsoft/vscode/issues/312939",
+     "confidence": "likely"
+    },
+    {
+     "claim": "Built-in Claude Code subagents (Explore, claude-code-guide, statusline-setup) use hardcoded Claude model names ignoring the parent model, and as of v2.1.70 the Task tool's model parameter was removed from the schema \u2014 a pitfall on third-party backends unless CLAUDE_CODE_SUBAGENT_MODEL or provider-side name mapping covers claude-* names (Z.ai/DeepSeek map unknown claude-* names to their own models, which masks this).",
+     "source": "https://github.com/anthropics/claude-code/issues/31490",
+     "confidence": "likely"
+    },
+    {
+     "claim": "When ANTHROPIC_BASE_URL points at a third-party API (e.g. api.deepseek.com/anthropic), Claude Code's system prompt still unconditionally identifies the model as 'Claude ... by Anthropic' \u2014 filed as anthropics/claude-code issue #69067.",
+     "source": "https://github.com/anthropics/claude-code/issues/69067",
+     "confidence": "likely"
+    },
+    {
+     "claim": "Community-reported failure modes for non-Anthropic models in Claude Code (2025\u20132026): models narrating tool calls instead of emitting them, stalled agentic loops, malformed edits, and subagents that never return; GLM/Qwen/DeepSeek/Kimi are trained on their own tool-calling conventions and translation layers (OpenRouter, routers) are imperfect.",
+     "source": "https://github.com/musistudio/claude-code-router/issues/1378",
+     "confidence": "likely"
+    },
+    {
+     "claim": "Gateway troubleshooting (official): 400 'Extra inputs are not permitted'/context_management \u2192 CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1; gateway-enforced smaller context windows don't trigger auto-compact (wording mismatch) \u2192 set CLAUDE_CODE_AUTO_COMPACT_WINDOW (clamped \u2265100k) and CLAUDE_CODE_MAX_OUTPUT_TOKENS; ANTHROPIC_CUSTOM_HEADERS sends extra 'Name: Value' headers; Remote Control and voice dictation are disabled while gateway credentials are active, and Remote Control also when ANTHROPIC_BASE_URL is non-Anthropic (\u2265v2.1.196).",
+     "source": "https://code.claude.com/docs/en/llm-gateway-connect",
+     "confidence": "verified"
+    },
+    {
+     "claim": "The 'sonnet[1m]' alias behind an LLM gateway selects the 1M window explicitly because Claude Code can't verify 1M support through a gateway and otherwise budgets 200K; CLAUDE_CODE_DISABLE_1M_CONTEXT=1 caps at 200K.",
+     "source": "https://code.claude.com/docs/en/model-config",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Alternative proxies to claude-code-router in 2026 include 9j/claude-code-mux (Rust, automatic failover, priority routing, 15+ providers incl. Anthropic/OpenAI/Cerebras/Minimax/Kimi) and cc-switch (provider switcher; its issue #3246 documents the same Claude Code 2.1.153 + DeepSeek V4 400 thinking-mode error).",
+     "source": "https://github.com/9j/claude-code-mux",
+     "confidence": "likely"
+    },
+    {
+     "claim": "Anthropic's system-prompt attribution block is stripped server-side only at api.anthropic.com; any other upstream receives it in the prompt, and gateways that reshape the system array should have clients set CLAUDE_CODE_ATTRIBUTION_HEADER=0 (block is cache-stable through custom base URLs since v2.1.181).",
+     "source": "https://code.claude.com/docs/en/llm-gateway-protocol",
+     "confidence": "verified"
+    }
+   ],
+   "sources": [
+    "https://code.claude.com/docs/en/llm-gateway",
+    "https://code.claude.com/docs/en/llm-gateway-connect",
+    "https://code.claude.com/docs/en/llm-gateway-protocol",
+    "https://code.claude.com/docs/en/model-config",
+    "https://docs.z.ai/devpack/overview",
+    "https://docs.z.ai/devpack/tool/claude",
+    "https://docs.z.ai/devpack/latest-model",
+    "https://www.aipricing.guru/z-ai-subscription-pricing/",
+    "https://z.ai/subscribe",
+    "https://github.com/musistudio/claude-code-router",
+    "https://github.com/musistudio/claude-code-router/issues/1378",
+    "https://openrouter.ai/docs/cookbook/coding-agents/claude-code-integration",
+    "https://docs.litellm.ai/docs/anthropic_unified",
+    "https://docs.litellm.ai/docs/tutorials/claude_responses_api",
+    "https://docs.litellm.ai/docs/tutorials/claude_code_prompt_cache_routing",
+    "https://api-docs.deepseek.com/guides/anthropic_api",
+    "https://platform.kimi.ai/docs/guide/agent-support",
+    "https://github.com/anthropics/claude-code/issues/31490",
+    "https://github.com/anthropics/claude-code/issues/69067",
+    "https://github.com/microsoft/vscode/issues/312939",
+    "https://github.com/microsoft/vscode/issues/312940",
+    "https://github.com/farion1231/cc-switch/issues/3246",
+    "https://github.com/9j/claude-code-mux",
+    "https://platform.claude.com/docs/en/agents-and-tools/tool-use/web-search-tool",
+    "https://openrouter.ai/docs/guides/best-practices/prompt-caching"
+   ],
+   "open_questions": [
+    "Exact GLM Coding Plan tier prices from a Z.ai first-party page: z.ai/subscribe is JS-rendered and unfetchable; docs.z.ai confirms only the $18/mo floor. The $18/$72/$160 (+30% promo) table comes from a third-party tracker dated 2026-07-04 \u2014 corroborated but not first-party-verified.",
+    "Semantics of OpenRouter's '~' prefix in model ids ('~anthropic/claude-opus-latest') \u2014 the doc shows it consistently but doesn't explain it; confirm whether it is a routing/latest-alias marker and whether plain vendor slugs (e.g. moonshotai/kimi-k2.7, z-ai/glm-5.2) work as ANTHROPIC_MODEL values on the openrouter.ai/api Anthropic endpoint.",
+    "Whether the classic `ccr code` CLI (npm @musistudio/claude-code-router) is still maintained in parallel with CCR Desktop, or Desktop-only going forward; and whether the legacy Router categories (default/background/think/longContext/webSearch) still exist under the new rule system.",
+    "Whether Z.ai's Anthropic-compatible endpoint honors cache_control / provides prompt caching on the Coding Plan (their API price list has a cached-input tier, but coding-plan endpoint behavior is undocumented).",
+    "Current status of claude-code-router issue #1378 (DeepSeek V4 thinking + tool calls) \u2014 open at research time with no maintainer fix version.",
+    "Whether Claude Code's plan mode / ExitPlanMode has any third-party-model-specific failure beyond general tool-calling fidelity (found generic ExitPlanMode bugs and anecdotal reports, no GLM/Kimi-specific issue thread).",
+    "Z.ai devpack docs mention Clawdbot/OpenClaw and ZCode support (via VentureBeat/search snippets) \u2014 the full supported-tools list per tier wasn't extractable from the overview page."
+   ]
+  },
+  "harnesses": {
+   "summary": "Survey of open-source Claude-Code-like harnesses for running GLM-class models (mid-2026). Z.ai's GLM Coding Plan (GLM-5.2 / GLM-5-Turbo / GLM-4.7; Lite ~$18/mo) exposes two endpoints \u2014 Anthropic Messages at https://api.z.ai/api/anthropic and OpenAI Chat Completions at https://api.z.ai/api/coding/paas/v4 \u2014 and officially documents 13 tools including Claude Code, OpenCode, Cline, Crush, Goose, Kilo Code, Droid. GLM-5.2 is also on OpenRouter (z-ai/glm-5.2, ~29 endpoint listings). Landscape shifts since 2025: Roo Code is DEAD (repo archived 2026-05-15, team pivoted to Roomote cloud; official migration advice is Cline/Kilo); Aider is dormant (last release v0.86.0 Aug 2025, no official MCP); Codex CLI removed the chat-completions wire API in Feb 2026 (Responses-only), so direct Z.ai use is broken \u2014 it needs OpenRouter's Responses surface or a LiteLLM proxy, and has no subagents; Crush is NOT OSI open source (FSL-1.1-MIT) and has no JSON headless output or subagents (server mode is an open feature request). Major 2026 newcomers: Pi (earendil-works/pi, 67.5k stars, MIT, ex-badlogic/pi-mono) \u2014 minimal 4-tool agent with native \"ZAI Coding Plan\" provider and a purpose-built JSONL RPC mode over stdin/stdout for programmatic driving, but deliberately no MCP and no core subagents; and Kilo CLI (built on OpenCode, promotes GLM-5.2 as daily driver).\n\nCapability matrix highlights. OpenCode (sst/opencode, 182k stars, MIT, pushed daily): native Z.AI provider with explicit GLM Coding Plan auth path via /connect, OpenRouter native, custom Anthropic-compatible endpoints via @ai-sdk/anthropic + baseURL; full CC-equivalent toolset (bash/read/edit/write/grep/glob/webfetch/websearch/apply_patch/LSP); MCP (stdio+remote); true subagent system (primary agents + subagents, @-mention or auto task-tool invocation, per-agent model override, markdown/JSON config); headless via `opencode run --format json`, `opencode serve` (headless HTTP API), `--attach`, session continue/fork, and an official SDK. Qwen Code (QwenLM/qwen-code, 25.8k stars, Apache-2.0, ex-Gemini-CLI fork now independent): multi-protocol modelProviders (openai-compatible, anthropic, gemini, vertex) with per-model baseUrl+envKey \u2014 so both Z.ai endpoints and OpenRouter work; subagents (markdown+YAML) plus Agent Teams; best-documented headless for agent-driving (`qwen -p --output-format json|stream-json`, --json-schema structured final output, --yolo, --max-session-turns/--max-wall-time/--max-tool-calls budgets, session resume); MCP; computer-use/desktop automation. Goose (block/goose, 50.6k stars, Apache-2.0): native parallel subagents + subrecipes (up to 10 workers), MCP-first extension model, headless `goose run -t --no-session -q --output-format text|json|stream-json`; custom providers must be OpenAI/Anthropic/Ollama-compatible and Z.ai is officially listed, but an open issue reports Z.AI custom-provider friction. Cline (64.3k stars, Apache-2.0) shipped CLI 2.0: native Z AI provider, OpenRouter, `--json` JSONL headless, ACP support, parallel isolated instances in tmux \u2014 but no in-process subagents. OpenHands (79.4k stars) CLI: LiteLLM-based (openrouter/z-ai/glm-5.1 works), `--headless --json` JSONL, MCP, browser tooling \u2014 but the CLI is feature-complete/maintenance-mode and heavier.\n\nTOP-2 RECOMMENDATION for a Claude-Code-equivalent GLM harness with subagents + headless drivability: (1) OpenCode \u2014 the only harness that checks every box at high quality: first-class Z.ai/GLM Coding Plan support (officially documented by Z.ai), OpenRouter and custom Anthropic-compatible endpoints, real subagents with per-agent models, and the strongest programmatic surface (JSON event output, persistent HTTP server + SDK, session fork/attach \u2014 better than Claude Code's own headless story), MIT, dominant community (182k stars) and ecosystem validation (Kilo CLI is built on it). (2) Qwen Code \u2014 closest runner-up specifically for orchestrator-driven use: subagents + agent teams, JSON/stream-JSON + JSON-schema-constrained output with run budgets purpose-built for unattended automation, and protocol-level support for both Z.ai endpoints; caveats are Qwen-optimized defaults and no official Z.ai devpack entry. Strong third options depending on taste: Goose (best parallel-subagent recipes, but Z.ai provider friction) and Pi (native ZAI provider + the cleanest RPC embedding protocol, but you must add subagents/MCP via extensions).",
+   "facts": [
+    {
+     "claim": "OpenCode (sst/opencode) has 182,232 stars, MIT license, TypeScript, last pushed 2026-07-04 (extremely active).",
+     "source": "https://api.github.com/repos/sst/opencode",
+     "confidence": "verified"
+    },
+    {
+     "claim": "OpenCode has a native Z.AI provider with an explicit 'GLM Coding Plan' option in /connect, native OpenRouter support, and custom providers via npm packages including @ai-sdk/anthropic and @ai-sdk/openai-compatible with custom baseURL \u2014 i.e. it supports custom Anthropic-compatible endpoints.",
+     "source": "https://opencode.ai/docs/providers/",
+     "confidence": "verified"
+    },
+    {
+     "claim": "OpenCode has primary agents + subagents (built-in general/explore/scout), invoked automatically via task tool or manually by @-mention, configurable via markdown or JSON, with per-agent model override and child sessions.",
+     "source": "https://opencode.ai/docs/agents/",
+     "confidence": "verified"
+    },
+    {
+     "claim": "OpenCode headless: `opencode run --format json` emits raw JSON events; `opencode serve` runs a headless HTTP API server; `--attach` connects run commands to a running server; sessions support --continue/--session/--fork; --auto auto-approves permissions.",
+     "source": "https://opencode.ai/docs/cli/",
+     "confidence": "verified"
+    },
+    {
+     "claim": "OpenCode built-in tools: bash, edit, write, read, grep, glob, apply_patch, lsp (experimental), skill, todowrite, webfetch, websearch (requires OpenCode provider or OPENCODE_ENABLE_EXA=1), question. No built-in browser-use.",
+     "source": "https://opencode.ai/docs/tools/",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Z.ai GLM Coding Plan exposes two protocols: Anthropic Messages at https://api.z.ai/api/anthropic and OpenAI Chat Completions at https://api.z.ai/api/coding/paas/v4, and officially documents 13 tools: Claude Code, Claude for IDE, OpenCode, Cursor, Cline, TRAE, Qoder, Droid, Kilo Code, Roo Code, Crush, Goose, Eigent (not Codex, Qwen Code, or Aider).",
+     "source": "https://docs.z.ai/devpack/tool/others",
+     "confidence": "verified"
+    },
+    {
+     "claim": "GLM Coding Plan includes GLM-5.2, GLM-5-Turbo, GLM-4.7 across all tiers; Lite ~$18/mo (~80 prompts/5h), Pro (~400 prompts/5h), Max (~1600 prompts/5h); separate MCP-call quotas per tier.",
+     "source": "https://docs.z.ai/devpack/overview",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Crush (charmbracelet/crush) is licensed FSL-1.1-MIT (Functional Source License \u2014 restricts competing commercial use, auto-converts to MIT after 2 years), i.e. source-available rather than OSI open source.",
+     "source": "https://github.com/charmbracelet/crush/blob/main/LICENSE.md",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Crush: 26,042 stars, Go, active (pushed 2026-07-04); supports OpenRouter and custom OpenAI-compatible AND Anthropic-compatible provider base URLs (Catwalk model DB); MCP via stdio/http/sse; tools view/ls/grep/edit/bash/sourcegraph + LSP; brew install charmbracelet/tap/crush.",
+     "source": "https://github.com/charmbracelet/crush",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Crush has no subagents and no JSON/headless server mode: `crush run` is one-shot non-interactive (with --yolo), but headless server/API and session-preserving programmatic access are open feature requests (#1765/#1766, #1030).",
+     "source": "https://github.com/charmbracelet/crush/discussions/1766",
+     "confidence": "likely"
+    },
+    {
+     "claim": "Goose (block/goose): 50,628 stars, Apache-2.0, Rust, active (pushed 2026-07-03).",
+     "source": "https://api.github.com/repos/block/goose",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Goose `goose run` supports -t/-i/--recipe, --no-session, -q/--quiet, --max-turns, and --output-format with values text|json|stream-json ('json for results after completion, stream-json for events as they occur'); JSON output was added via issue #4419 (closed 2025-11-05).",
+     "source": "https://goose-docs.ai/docs/guides/goose-cli-commands/",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Goose has native subagents (parallel independent agent processes) and subrecipes with parallel execution across up to 10 concurrent workers; extensions are MCP servers (MCP-first architecture).",
+     "source": "https://block.github.io/goose/docs/tutorials/subrecipes-in-parallel/",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Goose custom providers must use OpenAI-, Anthropic-, or Ollama-compatible API formats (custom headers supported; ANTHROPIC_HOST override exists), and Z.ai is an officially documented Goose provider at docs.z.ai/devpack/tool/goose \u2014 but block/goose issue #4685 'Custom Provider does not work with Z.AI' reports real-world friction.",
+     "source": "https://github.com/block/goose/issues/4685",
+     "confidence": "likely"
+    },
+    {
+     "claim": "Aider is effectively dormant: latest release v0.86.0 published 2025-08-09, repo last pushed 2026-05-22; 47,020 stars, Apache-2.0.",
+     "source": "https://api.github.com/repos/Aider-AI/aider/releases/latest",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Aider has no official MCP support (aider.chat/docs/mcp.html returns 404; native MCP remains an open feature request, e.g. issue #3314); third-party bridges like mcpm-aider exist. Headless is `aider --message` one-shot with --yes; the Python API is explicitly 'not officially supported' and there is no JSON output mode; no subagents; --browser is a Gradio GUI, not browser-use.",
+     "source": "https://aider.chat/docs/scripting.html",
+     "confidence": "verified"
+    },
+    {
+     "claim": "OpenHands: 79,368 stars, active; the standalone OpenHands CLI (OpenHands/OpenHands-CLI, binary or `uv tool install openhands`, or curl install.openhands.dev) supports `--headless -t \"task\"` with `--json` emitting JSONL events (always-auto-approve in headless), MCP management (`openhands mcp add`), and LLM config via LLM_MODEL/LLM_API_KEY/LLM_BASE_URL \u2014 LiteLLM-based, e.g. model 'openrouter/z-ai/glm-5.1'; the CLI is 'feature-complete' and maintained for stability rather than actively developed.",
+     "source": "https://github.com/OpenHands/OpenHands-CLI/blob/main/README.md",
+     "confidence": "verified"
+    },
+    {
+     "claim": "OpenHands docs list GLM-5.1 (58.2) and MiniMax-M3 (57.2) as the top open-weight models on their OpenHands Index, vs Claude Opus at 71.9.",
+     "source": "https://docs.openhands.dev/openhands/usage/llms/llms",
+     "confidence": "verified"
+    },
+    {
+     "claim": "OpenAI Codex CLI (openai/codex): 95,442 stars, Apache-2.0, Rust, very active; `codex exec` is headless with `--json` (newline-delimited JSON events) and `--output-schema` (JSON-Schema-constrained final answer, also on `codex exec resume`); TypeScript SDK wraps codex exec --json; MCP supported.",
+     "source": "https://developers.openai.com/codex/noninteractive",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Codex CLI removed the 'chat' wire API in February 2026 \u2014 wire_api = \"responses\" is now the only supported value \u2014 so third-party providers must expose an OpenAI Responses API surface; OpenRouter works ('Setting wire_api = \"responses\" puts Codex on the Responses API, which is what OpenRouter expects'), but Z.ai's coding endpoint (Chat Completions) cannot be used directly \u2014 it requires a translating proxy such as LiteLLM. No Anthropic wire API, no subagents.",
+     "source": "https://openrouter.ai/blog/tutorials/codex-cli-openrouter/",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Qwen Code (QwenLM/qwen-code): 25,765 stars, Apache-2.0, TypeScript, very active (pushed 2026-07-04); originally forked from Gemini CLI v0.8.2, now independent multi-protocol; npm/brew/shell-script install.",
+     "source": "https://github.com/QwenLM/qwen-code",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Qwen Code modelProviders supports auth types openai (OpenAI-compatible incl. vLLM/Ollama/Azure), anthropic (Anthropic protocol), gemini, vertex-ai, and qwen-oauth, each with per-model baseUrl + envKey; OpenRouter and Requesty are supported as aggregators \u2014 meaning both Z.ai endpoints (Anthropic and OpenAI-compatible) are configurable, though Z.ai/GLM is not officially documented by either side.",
+     "source": "https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Qwen Code headless: `qwen -p` with --output-format text|json|stream-json (--include-partial-messages), --json-schema structured output, --continue/--resume session resume, --yolo, and run budgets --max-session-turns/--max-wall-time/--max-tool-calls plus QWEN_CODE_UNATTENDED_RETRY; it also has Subagents (markdown + YAML frontmatter), Agent Teams, MCP, skills, and computer-use/desktop automation.",
+     "source": "https://qwenlm.github.io/qwen-code-docs/en/users/features/headless/",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Cline: 64,265 stars, Apache-2.0, active; now 'SDK, IDE extension, or CLI assistant'. Cline CLI 2.0 (npm install -g cline): -y headless streaming to stdout, --json structured JSONL output (same format as task ui_messages.json), piped stdin, --acp (Agent Client Protocol) for JetBrains/Zed/Neovim/Emacs, parallel fully-isolated instances in tmux panes; no in-process subagents.",
+     "source": "https://cline.ghost.io/introducing-cline-cli-2-0/",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Cline has a native 'Z AI' provider (international z.ai and China bigmodel.cn) documented at docs.cline.bot/provider-config/zai, plus OpenRouter and OpenAI-compatible/Anthropic providers; Z.ai's devpack also officially documents Cline setup.",
+     "source": "https://docs.cline.bot/provider-config/zai",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Roo Code is dead as a local harness: final release 2026-05-15, RooCodeInc/Roo-Code archived read-only at ~24.3k stars; the team pivoted to the Roomote cloud agent ('We don't believe IDEs are the future of coding' \u2014 CEO Matt Rubens); planned CLI/headless work was abandoned and users are pointed to Cline or Kilo Code.",
+     "source": "https://github.com/RooCodeInc/Roo-Code",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Pi (earendil-works/pi, formerly badlogic/pi-mono): 67,544 stars, MIT, TypeScript, very active (pushed 2026-07-04); monorepo of pi-ai (unified LLM API), pi-agent-core, pi-coding-agent (CLI), pi-tui; npm install; minimal design (~200-1000-token system prompt, 4 core tools: read/write/edit/bash) with self-written TypeScript extensions.",
+     "source": "https://api.github.com/repos/badlogic/pi-mono",
+     "confidence": "verified"
+    },
+    {
+     "claim": "pi-ai supports 40+ providers including native 'ZAI Coding Plan (Global & China)', OpenRouter, Anthropic, OpenAI, and any OpenAI/Anthropic-compatible endpoint via createProvider with custom baseUrl; it speaks Anthropic Messages, OpenAI Completions, OpenAI Responses, Google, Bedrock, and Mistral wire protocols.",
+     "source": "https://raw.githubusercontent.com/earendil-works/pi/main/packages/ai/README.md",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Pi has a dedicated RPC mode (`pi --mode rpc`): headless JSONL command/event protocol over stdin/stdout with request/response ids and an extension-UI sub-protocol, explicitly designed for embedding pi in other applications/agents; documented with Python and Node client examples.",
+     "source": "https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/rpc.md",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Pi deliberately ships no MCP support (creator argues MCP tool definitions are too token-heavy; e.g. Playwright MCP = 21 tools/13.7k tokens); the sanctioned paths are agent-written extensions or the mcporter CLI bridge. Core pi also has no built-in subagents; the oh-my-pi fork adds subagents, browser, LSP, and Python tooling.",
+     "source": "https://mariozechner.at/posts/2025-11-30-pi-coding-agent/",
+     "confidence": "likely"
+    },
+    {
+     "claim": "Kilo CLI 1.0 is built on OpenCode (MIT CLI; the Kilo extension codebase is Apache-2.0), supports 500+ models with zero-markup BYOK, and Kilo publicly promotes GLM-5.2 as a daily-driver model \u2014 ecosystem validation for OpenCode as a GLM harness.",
+     "source": "https://kilo.ai/cli",
+     "confidence": "likely"
+    },
+    {
+     "claim": "GLM-5.2 is broadly available on OpenRouter: the live endpoints API for z-ai/glm-5.2 returned ~29 distinct listings across ~20 provider brands (July 3, 2026).",
+     "source": "https://www.digitalapplied.com/blog/glm-5-2-api-access-providers-price-comparison-2026",
+     "confidence": "likely"
+    },
+    {
+     "claim": "Goose subagents-vs-subrecipes guidance: subagents are ad-hoc parallel agent instances spawned from a session (auto lifecycle), subrecipes are reusable parameterized YAML workflows; both can run headless via the CLI for CI/remote servers.",
+     "source": "https://block.github.io/goose/blog/2025/09/26/subagents-vs-subrecipes/",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Community consensus mid-2026 ranks OpenCode as the de-facto open-source Claude Code alternative (~165-182k stars, 75+ providers, subscription reuse), with Pi as the breakout minimal newcomer; OpenClaw (378k stars, embeds pi) is the adjacent personal-assistant agent rather than a coding harness.",
+     "source": "https://pinggy.io/blog/best_open_source_cli_coding_agents/",
+     "confidence": "likely"
+    },
+    {
+     "claim": "Many GLM Coding Plan users prefer the Anthropic-compatible route (https://api.z.ai/api/anthropic) over the OpenAI-compatible coding endpoint, reporting it faster/less flaky; for Claude-Code-compatible harnesses it's a pure ANTHROPIC_BASE_URL + ANTHROPIC_AUTH_TOKEN swap.",
+     "source": "https://docs.z.ai/scenario-example/develop-tools/claude",
+     "confidence": "likely"
+    }
+   ],
+   "sources": [
+    "https://api.github.com/repos/sst/opencode",
+    "https://opencode.ai/docs/providers/",
+    "https://opencode.ai/docs/agents/",
+    "https://opencode.ai/docs/cli/",
+    "https://opencode.ai/docs/tools/",
+    "https://api.github.com/repos/charmbracelet/crush",
+    "https://github.com/charmbracelet/crush",
+    "https://github.com/charmbracelet/crush/blob/main/LICENSE.md",
+    "https://github.com/charmbracelet/crush/discussions/1766",
+    "https://api.github.com/repos/block/goose",
+    "https://goose-docs.ai/docs/guides/goose-cli-commands/",
+    "https://github.com/block/goose/issues/4419",
+    "https://github.com/block/goose/issues/4685",
+    "https://block.github.io/goose/blog/2025/09/26/subagents-vs-subrecipes/",
+    "https://block.github.io/goose/docs/tutorials/subrecipes-in-parallel/",
+    "https://api.github.com/repos/Aider-AI/aider",
+    "https://api.github.com/repos/Aider-AI/aider/releases/latest",
+    "https://aider.chat/docs/scripting.html",
+    "https://api.github.com/repos/All-Hands-AI/OpenHands",
+    "https://github.com/OpenHands/OpenHands-CLI/blob/main/README.md",
+    "https://docs.openhands.dev/openhands/usage/llms/llms",
+    "https://docs.openhands.dev/openhands/usage/cli/headless",
+    "https://api.github.com/repos/openai/codex",
+    "https://developers.openai.com/codex/config-reference",
+    "https://developers.openai.com/codex/noninteractive",
+    "https://github.com/openai/codex/discussions/7782",
+    "https://openrouter.ai/blog/tutorials/codex-cli-openrouter/",
+    "https://api.github.com/repos/QwenLM/qwen-code",
+    "https://github.com/QwenLM/qwen-code",
+    "https://qwenlm.github.io/qwen-code-docs/en/users/features/headless/",
+    "https://qwenlm.github.io/qwen-code-docs/en/users/configuration/model-providers/",
+    "https://qwenlm.github.io/qwen-code-docs/en/users/features/sub-agents/",
+    "https://api.github.com/repos/cline/cline",
+    "https://cline.ghost.io/introducing-cline-cli-2-0/",
+    "https://docs.cline.bot/provider-config/zai",
+    "https://docs.cline.bot/cline-cli/three-core-flows",
+    "https://api.github.com/repos/RooCodeInc/Roo-Code",
+    "https://github.com/RooCodeInc/Roo-Code",
+    "https://api.github.com/repos/badlogic/pi-mono",
+    "https://raw.githubusercontent.com/earendil-works/pi/main/README.md",
+    "https://raw.githubusercontent.com/earendil-works/pi/main/packages/ai/README.md",
+    "https://github.com/badlogic/pi-mono/blob/main/packages/coding-agent/docs/rpc.md",
+    "https://mariozechner.at/posts/2025-11-30-pi-coding-agent/",
+    "https://github.com/can1357/oh-my-pi",
+    "https://docs.z.ai/devpack/overview",
+    "https://docs.z.ai/devpack/tool/others",
+    "https://docs.z.ai/scenario-example/develop-tools/claude",
+    "https://kilo.ai/cli",
+    "https://kilo.ai/docs/code-with-ai/platforms/cli",
+    "https://pinggy.io/blog/best_open_source_cli_coding_agents/",
+    "https://www.digitalapplied.com/blog/glm-5-2-api-access-providers-price-comparison-2026",
+    "https://lucumr.pocoo.org/2026/1/31/pi/"
+   ],
+   "open_questions": [
+    "Is block/goose issue #4685 ('Custom Provider does not work with Z.AI') resolved in current Goose releases \u2014 i.e. does the Z.ai coding endpoint work reliably as a Goose custom provider today?",
+    "Does Cline CLI 2.0 have full MCP and browser-use parity with the VS Code extension when running headless (--json), or are those extension-only?",
+    "Does core Pi offer a simple one-shot non-interactive print mode (in addition to the verified `--mode rpc` JSONL protocol), and does the native ZAI Coding Plan provider use the Anthropic or OpenAI-compatible route by default?",
+    "Does the OpenHands CLI (maintenance-mode binary) expose subagent/delegation capabilities, or is multi-agent only available via the actively-developed agent-sdk?",
+    "How stable is OpenRouter's Responses-API surface with non-OpenAI models (e.g. z-ai/glm-5.2) under Codex CLI \u2014 tool-calling fidelity is unverified?",
+    "Does OpenCode's websearch tool work when the configured provider is Z.ai (it requires the OpenCode Zen provider or OPENCODE_ENABLE_EXA=1 with an EXA key)?",
+    "Exact current USD pricing for GLM Coding Plan Pro and Max tiers (only Lite ~$18/mo was verified).",
+    "Qwen Code + Z.ai Anthropic endpoint is inferred from Qwen Code's 'anthropic' auth type with custom baseUrl \u2014 no official guide from either vendor confirms GLM-specific behavior (e.g. reasoning/tool-call edge cases)."
+   ]
+  },
+  "agent-sdk": {
+   "summary": "**(a) Claude Code headless (`claude -p`), verified against official docs AND the local binary v2.1.201.** All requested flags exist: `--output-format text|json|stream-json`, `--input-format text|stream-json` (stream-json input enables realtime multi-turn driving over stdin; pair with `--replay-user-messages`), `--allowedTools/--disallowedTools` (permission-rule syntax like `\"Bash(git diff *)\"`; bare names in disallowed remove tools from context), `--tools` (restricts the built-in tool set), `--permission-mode default|acceptEdits|plan|auto|dontAsk|bypassPermissions|manual`, `--dangerously-skip-permissions` (= bypassPermissions), `--mcp-config <files-or-json>` + `--strict-mcp-config`, `--append-system-prompt[-file]` and `--system-prompt[-file]`, `--agents '<json>'` (session-only subagents using the same fields as frontmatter: description, prompt, tools, disallowedTools, model, permissionMode, mcpServers, hooks, maxTurns, skills, initialPrompt, memory, effort, background, isolation, color), `--model <alias|full-id>`, `--resume <session-id|name>` / `--continue` / `--fork-session` / `--session-id <uuid>` for multi-turn, plus `--max-turns`, `--max-budget-usd`, `--json-schema` (structured output), and `--bare` (recommended for scripted/SDK calls: skips hooks/skills/MCP/CLAUDE.md; auth strictly via ANTHROPIC_API_KEY or apiKeyHelper in `--settings`). `--settings` accepts a path **or inline JSON** and CAN inject an `env` block (settings support `\"env\": {...}` applied to the session and its subprocesses; command-line settings outrank local/project/user files, managed settings outrank everything). **Per-invocation env retargeting works and I proved it empirically**: `ANTHROPIC_BASE_URL=http://127.0.0.1:9 claude -p \"say OK\" --output-format json` returned `\"result\":\"API Error: Unable to connect to API (ConnectionRefused)\"` \u2014 the request went to the injected URL. The documented recipe for a different provider is `ANTHROPIC_BASE_URL` + `ANTHROPIC_AUTH_TOKEN` (bearer) or `ANTHROPIC_API_KEY` (x-api-key), optionally `ANTHROPIC_CUSTOM_HEADERS`; behind a custom base URL Claude Code \"passes any string through without checking it\" for `--model`, so arbitrary provider model IDs work (on the direct Anthropic API, v2.1.200+ validates model strings). Two gotchas: a same-named var in a settings-file `env` block **beats a shell export**, and a dead endpoint burns ~3 min in automatic retries (my test: duration_ms 177375). The JSON output (captured verbatim from a real run) contains: type/subtype, is_error, api_error_status, duration_ms, duration_api_ms, ttft_ms, num_turns, result (text), stop_reason, session_id, total_cost_usd, usage {input_tokens, output_tokens, cache_creation_input_tokens, cache_read_input_tokens, server_tool_use, service_tier, cache_creation, iterations, speed}, modelUsage (per-model-ID map with inputTokens/outputTokens/cache*/costUSD/contextWindow/maxOutputTokens), permission_denials, terminal_reason, fast_mode_state, uuid; with `--json-schema` a `structured_output` field is added.\n\n**(b) Claude Agent SDK** (`pip install claude-agent-sdk`; `npm install @anthropic-ai/claude-agent-sdk`). Both spawn the Claude Code CLI as a subprocess, so provider retargeting = the same env vars, passed via the `env` option. Critical asymmetry (official docs): **TypeScript `options.env` REPLACES the subprocess environment** (spread `...process.env` to keep PATH etc.), while **Python `ClaudeAgentOptions(env=...)` MERGES** on top of the inherited environment. The SDK \"has no gateway-specific options\"; official examples show setting ANTHROPIC_BASE_URL/ANTHROPIC_AUTH_TOKEN in `env`. Key options (Python snake_case / TS camelCase): model, fallback_model, agents (dict of AgentDefinition{description, prompt, tools, disallowedTools, model ('sonnet'|'opus'|'haiku'|'fable'|'inherit'|full ID), mcpServers, skills, maxTurns, background, effort, permissionMode, memory, initialPrompt}), hooks (PreToolUse/PostToolUse etc. via HookMatcher; TS also pre_api_request/post_api_response), mcp_servers, allowed/disallowed_tools, permission_mode, can_use_tool callback, setting_sources (default: all; `[]` disables filesystem settings), system_prompt (string or claude_code preset+append), cwd, max_turns, max_budget_usd, resume/continue_conversation/fork_session, extra_args (escape hatch for ANY CLI flag), settings (inline settings object/path), cli_path/pathToClaudeCodeExecutable. Custom in-process tools: `@tool` decorator + `create_sdk_mcp_server()` (Python) / `tool()` with zod schema + `createSdkMcpServer()` (TS), then reference as `mcp__<server>__<tool>` in allowed_tools. The stream's ResultMessage mirrors the CLI JSON (total_cost_usd, usage, session_id, num_turns, result, structured_output, permission_denials).\n\n**(c) Mixed-model orchestration patterns, 2025\u2013mid-2026 \u2014 four families.** (1) **Whole-process retargeting via Anthropic-compatible endpoints**: OpenRouter officially documents `ANTHROPIC_BASE_URL=https://openrouter.ai/api` + `ANTHROPIC_AUTH_TOKEN=$OPENROUTER_API_KEY` + explicitly-empty `ANTHROPIC_API_KEY=\"\"` (works for the orchestrator OR for child `claude -p` invocations, since env is per-invocation); LiteLLM proxy exposes `/v1/messages` in Anthropic format routing to openai/*, gemini/*, bedrock/*; musistudio/claude-code-router (35.6k stars, MIT) is a local gateway with conditional routing rules, fallbacks, and request rewrites for Claude Code/Codex/ZCode clients; luohy15/y-router is a minimal Claude\u2192OpenRouter proxy. So the canonical \"Claude spawns a GPT-5 subagent\" pattern is: orchestrator (real Anthropic auth) runs Bash: `ANTHROPIC_BASE_URL=<gateway> ANTHROPIC_AUTH_TOKEN=<key> claude -p \"<task>\" --model \"openai/gpt-5\" --output-format json --bare --settings '<json>'`. (2) **Spawning other vendors' CLIs as subagents** (most popular in practice): slash-commands/subagent wrappers that shell out to `codex exec` or `gemini -p ... --output-format json` (paddo.dev's /gemini command; egghead's \"Gemini CLI powered subagent\" for 1M-context analysis; the \"Three-CLI Toolkit\" pattern; Roman's own codex-review/gemini-copywrite skills are this pattern). (3) **MCP-bridge orchestration**: BeehiveInnovations zen-mcp-server (10.9k stars) \u2192 successor pal-mcp-server (11.6k stars, Apache-2.0, v9.8.2 Dec 2025) gives Claude Code tools (chat, thinkdeep, consensus, codereview) backed by 50+ models across OpenAI/Gemini/Azure/Grok/OpenRouter/Ollama with cross-model conversation threading, plus a `clink` tool that spawns external AI CLIs (Codex, Gemini CLI) as isolated subagents with role prompts. (4) **Native but same-provider**: Claude Code's own subagents accept per-agent `model:` (full IDs allowed) and `CLAUDE_CODE_SUBAGENT_MODEL` overrides all subagents, but all ride the session's single provider endpoint \u2014 per-agent provider/base-URL routing is an OPEN feature request (anthropic/claude-code#38698, filed Mar 2026, proposing `provider:`/`base_url:` frontmatter + `providerOverrides` settings); Agent Teams (experimental) coordinates multiple Claude Code instances but not foreign providers. Addy Osmani's \"Code Agent Orchestra\" (Mar 2026) codifies the meta-pattern: subagents \u2192 agent teams \u2192 external orchestrators, with multi-model routing (cheap models for planning/mechanical work) as a cost lever.",
+   "facts": [
+    {
+     "claim": "claude CLI v2.1.201 supports -p/--print with --output-format text|json|stream-json and --input-format text|stream-json (print mode only)",
+     "source": "local binary: `claude --help` v2.1.201 + https://code.claude.com/docs/en/cli-reference",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Per-invocation env retargeting works: `ANTHROPIC_BASE_URL=http://127.0.0.1:9 claude -p \"say OK\" --output-format json` sent the request to the injected URL and returned {\"is_error\":true,\"result\":\"API Error: Unable to connect to API (ConnectionRefused)\"} after ~177s of automatic retries",
+     "source": "local empirical test on claude v2.1.201, this session",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Successful `claude -p --output-format json` output contains: type, subtype, is_error, api_error_status, duration_ms, duration_api_ms, ttft_ms, num_turns, result, stop_reason, session_id, total_cost_usd, usage{input_tokens, output_tokens, cache_creation_input_tokens, cache_read_input_tokens, server_tool_use, service_tier, cache_creation, iterations, speed}, modelUsage (per-model map: inputTokens, outputTokens, cacheReadInputTokens, cacheCreationInputTokens, costUSD, contextWindow, maxOutputTokens), permission_denials, terminal_reason, fast_mode_state, uuid",
+     "source": "local empirical run: `claude -p \"Reply with exactly: OK\" --output-format json --max-turns 1 --model haiku` on v2.1.201",
+     "confidence": "verified"
+    },
+    {
+     "claim": "--settings accepts 'Path to a settings JSON file or a JSON string'; settings files support an \"env\" block ('Environment variables applied to every session and to subprocesses Claude Code spawns from it'), so --settings can inject env vars inline; command-line settings override local/project/user files, managed settings are highest",
+     "source": "https://code.claude.com/docs/en/settings + https://code.claude.com/docs/en/cli-reference + `claude --help`",
+     "confidence": "verified"
+    },
+    {
+     "claim": "When both a shell export and a settings-file env block set the same variable, the settings-file value wins \u2014 so an ANTHROPIC_BASE_URL pinned in ~/.claude/settings.json env would defeat a per-invocation shell export",
+     "source": "https://code.claude.com/docs/en/llm-gateway-connect",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Gateway recipe: ANTHROPIC_BASE_URL + ANTHROPIC_AUTH_TOKEN (sent as Authorization: Bearer) or ANTHROPIC_API_KEY (sent as x-api-key); apiKeyHelper sends both headers; ANTHROPIC_CUSTOM_HEADERS adds 'Name: Value' pairs; setting only ANTHROPIC_BASE_URL without a credential keeps the claude.ai subscription login active",
+     "source": "https://code.claude.com/docs/en/llm-gateway-connect",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Behind an LLM gateway or custom ANTHROPIC_BASE_URL, Claude Code passes any --model string through without validation ('your provider or gateway defines the model names, so Claude Code passes any string through without checking it'); on the direct Anthropic API v2.1.200+ rejects unrecognized model strings from setModel(), though --model/ANTHROPIC_MODEL are unchecked until first request",
+     "source": "https://code.claude.com/docs/en/model-config",
+     "confidence": "verified"
+    },
+    {
+     "claim": "--agents '<json>' defines session-only subagents with the same fields as file frontmatter: description, prompt, tools, disallowedTools, model, permissionMode, mcpServers, hooks, maxTurns, skills, initialPrompt, memory, effort, background, isolation, color",
+     "source": "https://code.claude.com/docs/en/sub-agents",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Subagent frontmatter `model` accepts sonnet, opus, haiku, fable, a full model ID (e.g. claude-opus-4-8), or inherit (default: inherit); CLAUDE_CODE_SUBAGENT_MODEL overrides model for ALL subagents and agent teams; but there is no per-subagent provider/base-URL \u2014 all subagents use the session's endpoint",
+     "source": "https://code.claude.com/docs/en/sub-agents + https://code.claude.com/docs/en/model-config",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Per-agent model provider routing (e.g. Ollama for subagents, Anthropic for orchestrator) is an open enhancement request, anthropics/claude-code#38698 (Mar 25, 2026), proposing provider:/base_url: frontmatter and a providerOverrides setting; current workaround named in the issue is separate sessions with different ANTHROPIC_BASE_URL",
+     "source": "https://github.com/anthropics/claude-code/issues/38698",
+     "confidence": "verified"
+    },
+    {
+     "claim": "--bare is the recommended mode for scripted/SDK calls (skips hooks, skills, plugins, MCP, CLAUDE.md, keychain/OAuth reads); in bare mode Anthropic auth must come from ANTHROPIC_API_KEY or an apiKeyHelper in the JSON passed to --settings; docs say it will become the default for -p in a future release",
+     "source": "https://code.claude.com/docs/en/headless + `claude --help` v2.1.201",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Multi-turn headless: `claude -p ... --continue` continues the most recent conversation; capture session id via `session_id=$(claude -p \"Start a review\" --output-format json | jq -r '.session_id')` then `claude -p \"Continue\" --resume \"$session_id\"`; session lookup is scoped to the project directory; --fork-session creates a new session ID on resume",
+     "source": "https://code.claude.com/docs/en/headless",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Permission control for headless children: --permission-mode {default,acceptEdits,plan,auto,dontAsk,bypassPermissions,manual}, --dangerously-skip-permissions == bypassPermissions, --allowedTools with rule syntax e.g. \"Bash(git diff *)\", --tools restricts the built-in set, --permission-prompt-tool delegates prompts to an MCP tool in non-interactive mode",
+     "source": "https://code.claude.com/docs/en/cli-reference + `claude --help` v2.1.201",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Python Agent SDK: pip install claude-agent-sdk; ClaudeAgentOptions has env (MERGES on top of inherited environment), model, agents (AgentDefinition), hooks, mcp_servers, allowed_tools/disallowed_tools, permission_mode, can_use_tool, setting_sources, system_prompt, max_turns, max_budget_usd, resume/continue_conversation/fork_session, extra_args, settings, cwd; custom tools via @tool + create_sdk_mcp_server(); ResultMessage carries total_cost_usd, usage, session_id, num_turns, result, structured_output",
+     "source": "https://code.claude.com/docs/en/agent-sdk/python + https://code.claude.com/docs/en/llm-gateway-connect",
+     "confidence": "verified"
+    },
+    {
+     "claim": "TypeScript Agent SDK: npm install @anthropic-ai/claude-agent-sdk; options.env REPLACES the subprocess environment entirely (must spread ...process.env); official gateway example sets ANTHROPIC_BASE_URL and ANTHROPIC_AUTH_TOKEN in options.env; SDK bundles a native claude binary, overridable via pathToClaudeCodeExecutable; custom tools via tool() with zod schemas + createSdkMcpServer(); extraArgs passes arbitrary CLI flags",
+     "source": "https://code.claude.com/docs/en/agent-sdk/typescript + https://code.claude.com/docs/en/llm-gateway-connect",
+     "confidence": "verified"
+    },
+    {
+     "claim": "The Agent SDK 'has no gateway-specific options; it passes environment variables to the Claude Code process it spawns' \u2014 retargeting to another provider is done purely through the env option",
+     "source": "https://code.claude.com/docs/en/llm-gateway-connect (Agent SDK section)",
+     "confidence": "verified"
+    },
+    {
+     "claim": "OpenRouter officially documents pointing Claude Code at it natively (Anthropic Messages-compatible endpoint, no proxy): export ANTHROPIC_BASE_URL=\"https://openrouter.ai/api\"; export ANTHROPIC_AUTH_TOKEN=\"$OPENROUTER_API_KEY\"; export ANTHROPIC_API_KEY=\"\" (must be explicitly empty); model selection via ANTHROPIC_DEFAULT_{OPUS,SONNET,HAIKU}_MODEL and CLAUDE_CODE_SUBAGENT_MODEL; caveat: 'Claude Code is optimized for Anthropic models and may not work correctly with other providers'",
+     "source": "https://openrouter.ai/docs/cookbook/coding-agents/claude-code-integration",
+     "confidence": "verified"
+    },
+    {
+     "claim": "LiteLLM proxy exposes an Anthropic-format /v1/messages endpoint that routes to non-Anthropic models (openai/gpt-4, gemini/*, bedrock/*, vertex_ai/*) with cost tracking, fallbacks, and load balancing \u2014 usable as ANTHROPIC_BASE_URL target for claude -p children",
+     "source": "https://docs.litellm.ai/docs/anthropic_unified",
+     "confidence": "verified"
+    },
+    {
+     "claim": "musistudio/claude-code-router: 35.6k stars, MIT, TypeScript; local gateway + desktop panel routing Claude Code/Codex/ZCode requests to OpenAI-compatible, Anthropic, Gemini, OpenRouter, DeepSeek, SiliconFlow and custom providers with conditional routing rules, fallbacks, request rewrites, and API-key rotation (config now SQLite-backed; formerly JSON Router blocks default/background/think/longContext)",
+     "source": "https://github.com/musistudio/claude-code-router",
+     "confidence": "verified"
+    },
+    {
+     "claim": "BeehiveInnovations pal-mcp-server (successor to zen-mcp-server, 11.6k stars, Apache-2.0, v9.8.2 Dec 15 2025): MCP server giving Claude Code/Gemini CLI/Codex CLI tools (chat, thinkdeep, planner, consensus, codereview, debug) backed by 50+ models (OpenAI, Gemini, Azure, X.AI, OpenRouter, DIAL, Ollama, custom gateways) with cross-model conversation threading; its `clink` tool spawns external AI CLIs as isolated subagents with role-based system prompts whose results return without polluting the parent context",
+     "source": "https://github.com/BeehiveInnovations/pal-mcp-server",
+     "confidence": "verified"
+    },
+    {
+     "claim": "zen-mcp-server (BeehiveInnovations, ~10.9k stars) established the 'Claude stays in control, consults Gemini/O3/Grok/Ollama via MCP tools' pattern with context carried across models in one workflow",
+     "source": "https://github.com/beehiveinnovations/zen-mcp-server (via search + README claims)",
+     "confidence": "likely"
+    },
+    {
+     "claim": "CLI-spawning community pattern: paddo.dev (Nov 2025, updated Mar 2026) documents a /gemini slash command in Claude Code that shells out to `gemini --model gemini-3.1-flash-image-preview -p \"[prompt]\" --output-format json` (piped through jq) for multimodal/UI tasks, mirroring an earlier Codex-spawning post; egghead.io teaches a Gemini-CLI-wrapper subagent for 1M-token-context analysis; the 'Three-CLI Toolkit' (Apr 2026) runs Codex CLI, Claude Code, and Gemini CLI as one stack with CLIs spawning each other",
+     "source": "https://paddo.dev/blog/gemini-claude-code-hybrid-workflow/ + https://egghead.io/create-a-gemini-cli-powered-subagent-in-claude-code~adkge + https://codex.danielvaughan.com/2026/04/11/three-cli-toolkit-codex-claude-gemini/",
+     "confidence": "likely"
+    },
+    {
+     "claim": "Addy Osmani 'The Code Agent Orchestra' (Mar 26, 2026) codifies three tiers \u2014 subagents (Task tool), Agent Teams (shared task list, file locking, peer messaging), and external orchestrators (Conductor, Vibe Kanban, cloud agents) \u2014 and recommends multi-model routing (cheaper models like Gemini for planning, Opus/Sonnet for implementation, dedicated review models) with WIP limits of 3-5 agents",
+     "source": "https://addyosmani.com/blog/code-agent-orchestra/",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Claude Code Agent Teams (native multi-session orchestration: lead + teammates, shared task list, peer-to-peer messaging) is experimental, enabled via CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS, and coordinates Claude Code instances only \u2014 not foreign-provider agents",
+     "source": "https://code.claude.com/docs/en/agent-teams (via search summaries)",
+     "confidence": "likely"
+    },
+    {
+     "claim": "ANTHROPIC_CUSTOM_MODEL_OPTION adds an unvalidated custom model entry ('you can use any string your API endpoint accepts'); CLAUDE_CODE_ENABLE_GATEWAY_MODEL_DISCOVERY=1 populates the model picker from a gateway's /v1/models; modelOverrides maps Anthropic model IDs to provider-specific IDs (Bedrock ARNs, Foundry deployment names); ANTHROPIC_SMALL_FAST_MODEL is deprecated in favor of ANTHROPIC_DEFAULT_HAIKU_MODEL",
+     "source": "https://code.claude.com/docs/en/model-config",
+     "confidence": "verified"
+    },
+    {
+     "claim": "stream-json extras for orchestrators: system/init event reports model, tools, MCP servers, plugins (+plugin_errors for CI gating); system/api_retry events expose retry/backoff with error categories; --include-partial-messages streams token deltas; --include-hook-events adds hook lifecycle events; --json-schema adds a structured_output field validated against a JSON Schema",
+     "source": "https://code.claude.com/docs/en/headless",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Piped stdin to claude -p is capped at 10MB (v2.1.128+); background bash tasks started by a -p run are killed ~5s after the final result; background subagents are waited on up to 10 min (CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS)",
+     "source": "https://code.claude.com/docs/en/headless",
+     "confidence": "verified"
+    }
+   ],
+   "sources": [
+    "https://code.claude.com/docs/en/cli-reference",
+    "https://code.claude.com/docs/en/headless",
+    "https://code.claude.com/docs/en/settings",
+    "https://code.claude.com/docs/en/llm-gateway",
+    "https://code.claude.com/docs/en/llm-gateway-connect",
+    "https://code.claude.com/docs/en/model-config",
+    "https://code.claude.com/docs/en/sub-agents",
+    "https://code.claude.com/docs/en/agent-sdk/python",
+    "https://code.claude.com/docs/en/agent-sdk/typescript",
+    "local empirical verification: claude CLI v2.1.201 --help and two claude -p --output-format json runs (one with ANTHROPIC_BASE_URL=http://127.0.0.1:9, one real)",
+    "https://github.com/anthropics/claude-code/issues/38698",
+    "https://github.com/musistudio/claude-code-router",
+    "https://github.com/BeehiveInnovations/pal-mcp-server",
+    "https://github.com/beehiveinnovations/zen-mcp-server",
+    "https://github.com/luohy15/y-router",
+    "https://openrouter.ai/docs/cookbook/coding-agents/claude-code-integration",
+    "https://docs.litellm.ai/docs/anthropic_unified",
+    "https://paddo.dev/blog/gemini-claude-code-hybrid-workflow/",
+    "https://egghead.io/create-a-gemini-cli-powered-subagent-in-claude-code~adkge",
+    "https://codex.danielvaughan.com/2026/04/11/three-cli-toolkit-codex-claude-gemini/",
+    "https://addyosmani.com/blog/code-agent-orchestra/",
+    "https://code.claude.com/docs/en/agent-teams",
+    "https://github.com/bradAGI/awesome-cli-coding-agents",
+    "https://docs.requesty.ai/integrations/anthropic-agent-sdks"
+   ],
+   "open_questions": [
+    "Exact wire format of --input-format stream-json user messages (documented on the streaming-input SDK page, not fetched here) \u2014 needed if the orchestrator wants to drive a long-lived child over stdin instead of --resume round-trips.",
+    "Whether an env block inside inline `--settings '{\"env\":{...}}'` beats a per-invocation shell export the same way a settings-FILE env block does (docs verify file-vs-shell precedence; the inline-flag case is implied by 'command line' precedence rank but was not empirically tested).",
+    "Timeline/likelihood of native per-subagent provider routing (issue #38698 is open with area:providers label; no maintainer commitment visible).",
+    "How well non-Anthropic models actually perform inside Claude Code's harness (system prompt + tool schemas are Anthropic-tuned; OpenRouter itself warns it 'may not work correctly with other providers') \u2014 community consensus is that mechanical tasks work, complex agentic loops degrade; not benchmarked here.",
+    "Whether CLAUDE_CODE_MAX_RETRIES / API_TIMEOUT_MS can shorten the ~3-minute retry storm observed against a dead ANTHROPIC_BASE_URL (SDK docs reference these env vars but retry-count semantics for the CLI were not verified).",
+    "pal-mcp-server clink internals: which CLI flags it uses to spawn Codex/Gemini subagents and how it isolates their sandboxes (README-level claims verified; implementation not read)."
+   ]
+  },
+  "economics": {
+   "summary": "As of July 2026 the flagship \"GLM-class\" model is GLM-5.2 (released 2026-06-16/17; 744B-A40B MoE marketed spec, 753.3B safetensors total; MIT-licensed weights, Apache-2.0 code; 1M-token context; DeepSeek Sparse Attention + IndexShare). (a) The Z.ai GLM Coding Plan now has three tiers: Lite $18/mo (~80 prompts per 5h, ~400/week), Pro $72/mo (~400/5h, ~2,000/week), Max $160/mo (~1,600/5h, ~8,000/week), with a 30% promo through September 2026 ($12.60/$50.40/$112) and yearly discounts ($151.20/$604.80/$1,344). All tiers include GLM-5.2, GLM-5-Turbo, GLM-4.7 and GLM-4.5-Air and officially support Claude Code (plus Cline, Roo Code, OpenCode, 20+ clients). Quota unit is the \"prompt\" (one user query \u2248 15\u201320 model invocations), BUT GLM-5.2/GLM-5-Turbo burn quota at a 3x multiplier during peak (14:00\u201318:00 UTC+8) and 2x off-peak (1x off-peak promo through Sept 2026) \u2014 so Max's effective GLM-5.2 weekly ceiling is ~2,700\u20138,000 prompts depending on timing. That is comfortably enough for one human driving Claude Code hard all day, and marginal for 24/7 multi-agent loops.\n\n(b) Pay-per-token for GLM-5.2 ($/Mtok in / cache-read / out): Z.ai direct API $1.40 / $0.26 / $4.40 (cache storage free, limited-time); OpenRouter spans ~28 endpoints, cheapest StreamLake fp8 $0.84 / $0.156 / $2.64 (100% 30-min uptime), Novita fp8 $0.909 / $0.169 / $2.856, DeepInfra fp4 $0.93 / $0.18 / $3.00, SiliconFlow fp8 $1.302 / $0.26 / $4.092; Baidu/Fireworks/Together/Parasail at the $1.40/$4.40 list price. Heavy agentic day modeled as 50\u2013200M input (80\u201390% cache reads) + 1\u20135M output: mid-case 100M in (85% cached) + 3M out = ~$56/day on Z.ai direct (range $23\u2013120/day \u2192 ~$700\u20133,600/mo), ~$34/day on StreamLake via OpenRouter, ~$37\u201338/day Novita/DeepInfra, ~$54/day SiliconFlow. The Max coding plan therefore pays for itself in 1\u20133 heavy days versus per-token.\n\n(c) Competitors: Moonshot's Kimi Code plans \u2014 Moderato $19, Allegretto $39, Allegro $99, Vivace $199/mo ($15/$31/$79/$159 at annual billing), weekly-refresh quotas, official Claude Code support via ANTHROPIC_BASE_URL=https://api.kimi.com/coding/; latest models K2.7-Code ($0.95 in / $0.19 cache-hit / $4.00 out, 256K ctx) and K2.6 ($0.95 / $0.16 / $4.00) \u2192 ~$40\u201342/day mid-case. MiniMax coding/Token Plan: Plus $20, Max $50, Ultra $120/mo (5-hour rolling + weekly windows, ~1.6B/5.1B/9.8B M3 tokens/mo per third-party reporting), Claude Code supported via api.minimax.io/anthropic; M3 pay-as-you-go is $0.30 / $0.06 / $1.20 (\u2264512K ctx tier; 2x above; \"permanent 50% off\") \u2192 ~$13/day mid-case. DeepSeek sells NO subscription \u2014 pure prepaid API: deepseek-v4-flash $0.14 in / $0.0028 cache-hit / $0.28 out; deepseek-v4-pro $0.435 / $0.0036 / $0.87 (1M ctx, 384K max out) \u2192 mid-case ~$3.2/day (flash) and ~$9.4/day (pro) \u2014 the absolute cost floor, ~$100\u2013650/mo for heavy use with no quota windows.\n\n(d) Self-hosting GLM-5.2 (744B-A40B): FP8 weights ~750\u2013860GB \u2192 8x H200 (1.13TB) recommended (8x H100 640GB is too small for FP8; Q4 fits 4\u20138x H100, quality-degraded); vLLM/SGLang with expert parallelism + fp8 KV cache needed for 1M ctx. Rental: RunPod H200 $4.39/GPU/hr ($4.31 cluster) \u2192 ~$35/hr \u2192 ~$25k/mo 24/7; Vast.ai H200 $2.15\u20134.00/GPU/hr \u2192 ~$17\u201332/hr \u2192 ~$12.5\u201323k/mo; Lambda B200 $6.99/GPU/hr \u2192 ~$56/hr. Break-even vs API requires roughly 10,000+ prompts/day or ~15\u201320 developers of sustained load \u2014 one analysis concludes \"hosted wins for 95% of teams.\" Self-hosting is 75\u2013150x the cost of a Max plan for one user; it never wins for individual/small-team use. RECOMMENDATION \u2014 cheapest reliable 24/7-ish agentic coding: GLM Coding Plan Max at $112/mo promo ($160 regular; Pro $50.40/$72 if usage is heavy-workday rather than round-the-clock) \u2014 first-party GLM-5.2 (strongest open coding model: Terminal-Bench 2.1 81.0, ahead of MiniMax-M3/K2.6 on Intelligence Index 51 vs 44/43), native Claude Code support, 100% observed uptime on the Z.AI endpoint, and quota worth ~$1.7\u20133.6k/mo of equivalent API spend. RUNNER-UP: DeepSeek v4-pro pay-per-token (~$9\u201322/day heavy \u2248 $280\u2013650/mo, no rate windows at all \u2014 genuinely 24/7, 1M ctx) if slightly weaker agentic coding is acceptable; or, staying on subscriptions, MiniMax Ultra $120/mo (M3, 1M ctx, /anthropic endpoint) as the subscription runner-up. Hedge strategy: GLM Max + DeepSeek v4 prepaid as overflow when the 5-hour/weekly windows bind (~$150\u2013250/mo total).",
+   "facts": [
+    {
+     "claim": "GLM-5.2 is Z.ai's latest flagship: GLM-5 family scales from GLM-4.5's 355B-A32B to 744B parameters (40B active), uses DeepSeek Sparse Attention, and GLM-5.2 adds IndexShare (2.9x per-token FLOP reduction at 1M ctx) and an improved MTP layer; solid 1M-token context; GitHub code repo is Apache-2.0",
+     "source": "https://github.com/zai-org/GLM-5",
+     "confidence": "verified"
+    },
+    {
+     "claim": "GLM-5.2 HuggingFace weights: license MIT, 753,329,940,480 safetensors params (marketed 744B-A40B), repo created 2026-06-16; BF16 and FP8 variants; vLLM/SGLang/Transformers/KTransformers/Unsloth supported",
+     "source": "https://huggingface.co/zai-org/GLM-5.2",
+     "confidence": "verified"
+    },
+    {
+     "claim": "GLM Coding Plan quotas: Lite ~80 prompts/5h and ~400/week; Pro ~400/5h and ~2,000/week; Max ~1,600/5h and ~8,000/week; 1 prompt = 1 query \u2248 15\u201320 model invocations; includes GLM-5.2, GLM-5-Turbo, GLM-4.7; GLM-5.2/GLM-5-Turbo consume quota at 3x peak (14:00\u201318:00 UTC+8) and 2x off-peak (1x off-peak limited-time promo); Claude Code, Cline, OpenCode officially supported; MCP calls 100/1,000/4,000 per month; Lite starts at $18/mo",
+     "source": "https://docs.z.ai/devpack/overview",
+     "confidence": "verified"
+    },
+    {
+     "claim": "GLM Coding Plan prices: Lite $18/mo, Pro $72/mo, Max $160/mo; 30% promo through September 2026 \u2192 $12.60/$50.40/$112; annual $151.20/$604.80/$1,344",
+     "source": "https://www.aipricing.guru/z-ai-subscription-pricing/",
+     "confidence": "likely"
+    },
+    {
+     "claim": "Z.ai direct API pricing per 1M tokens: GLM-5.2 and GLM-5.1 $1.40 in / $0.26 cached-in / $4.40 out; GLM-5 $1.00/$0.20/$3.20; GLM-5-Turbo $1.20/$0.24/$4.00; GLM-4.7 $0.60/$0.11/$2.20; GLM-4.5-Air $0.20/$0.03/$1.10; GLM-4.7-Flash free; cache storage free limited-time; no batch discount listed",
+     "source": "https://docs.z.ai/guides/overview/pricing",
+     "confidence": "verified"
+    },
+    {
+     "claim": "OpenRouter GLM-5.2 endpoints (in/out/cache-read $ per Mtok): StreamLake fp8 0.84/2.64/0.156 (uptime ~100%), Novita fp8 0.909/2.856/0.169, DeepInfra fp4 0.93/3.00/0.18, GMICloud fp8 0.98/3.08/0.182, Baidu fp8 1.12/3.96/0.208, SiliconFlow fp8 1.302/4.092/0.26, Z.AI 1.40/4.40/0.26 (uptime 100%), Fireworks 1.40/4.40/0.14, Together/Parasail/Friendli/Venice at 1.40/4.40/0.26; most 1M ctx",
+     "source": "https://openrouter.ai/api/v1/models/z-ai/glm-5.2/endpoints",
+     "confidence": "verified"
+    },
+    {
+     "claim": "DeepInfra direct GLM-5.2: $0.93/M in, $3.00/M out, $0.18/M cached, fp4 quantization, 1,048,576 ctx; priority tier 1.5x",
+     "source": "https://deepinfra.com/zai-org/GLM-5.2",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Heavy agentic coding day (mid-case 100M input with 85% cache reads + 3M output) costs \u2248$56/day on Z.ai direct API (range $23\u2013120/day for 50\u2013200M in, 1\u20135M out), \u2248$34/day on cheapest OpenRouter endpoint (StreamLake), \u2248$37/day Novita, \u2248$38/day DeepInfra, \u2248$54/day SiliconFlow, \u2248$40/day Kimi K2.6, \u2248$13/day MiniMax M3, \u2248$9.4/day DeepSeek v4-pro, \u2248$3.2/day DeepSeek v4-flash",
+     "source": "https://docs.z.ai/guides/overview/pricing",
+     "confidence": "likely"
+    },
+    {
+     "claim": "Kimi API pricing per 1M tokens: K2.7-Code $0.19 cache-hit / $0.95 cache-miss in, $4.00 out, 262,144 ctx (HighSpeed variant 2x price ~180 tok/s); K2.6 $0.16 hit / $0.95 miss / $4.00 out, 262,144 ctx",
+     "source": "https://platform.kimi.ai/docs/pricing/chat-k27-code",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Kimi Code subscription tiers: Moderato $19/mo, Allegretto $39, Allegro $99, Vivace $199 (annual-billing effective $15/$31/$79/$159); weekly refreshed quotas; higher tiers add Agent Swarm (up to 300 parallel subagents) and more Kimi Code credits (1x/5x/15x/30x)",
+     "source": "https://www.kimi.com/resources/kimi-k2-6-pricing",
+     "confidence": "likely"
+    },
+    {
+     "claim": "Kimi Code / Kimi API works in Claude Code via ANTHROPIC_BASE_URL=https://api.kimi.com/coding/ (K2.7-Code requires thinking mode enabled, otherwise routed to K2.6); recommended CLAUDE_CODE_AUTO_COMPACT_WINDOW=262144",
+     "source": "https://platform.kimi.ai/docs/guide/agent-support",
+     "confidence": "verified"
+    },
+    {
+     "claim": "MiniMax M3 pay-as-you-go: $0.30/M in, $1.20/M out, $0.06/M cache-read for \u2264512K-token calls; $0.60/$2.40/$0.12 above 512K; priority tier 1.5x; billed as 'permanent 50% off' base rates; M2.7 and M2.5 also $0.30/$1.20",
+     "source": "https://platform.minimax.io/docs/guides/pricing-paygo",
+     "confidence": "verified"
+    },
+    {
+     "claim": "MiniMax coding subscription (Token Plan): Plus $20/mo, Max $50/mo, Ultra $120/mo; 5-hour rolling + weekly rate windows; all API-platform models included; third-party reporting puts monthly M3 token quotas at roughly 1.6B/5.1B/9.8B",
+     "source": "https://platform.minimax.io/docs/guides/pricing-token-plan",
+     "confidence": "verified"
+    },
+    {
+     "claim": "MiniMax works with Claude Code via ANTHROPIC_BASE_URL=https://api.minimax.io/anthropic (api.minimaxi.com for China); MiniMax docs have a dedicated token-plan Claude Code page; M3 has 1M context (a GitHub issue notes the /anthropic endpoint reported 200K, causing early compaction)",
+     "source": "https://platform.minimax.io/docs/token-plan/claude-code",
+     "confidence": "likely"
+    },
+    {
+     "claim": "DeepSeek API (mid-2026): deepseek-v4-flash $0.14/M in cache-miss, $0.0028/M cache-hit, $0.28/M out; deepseek-v4-pro $0.435/$0.003625/$0.87; 1M context, 384K max output; deepseek-chat/deepseek-reasoner names deprecated 2026-07-24; no off-peak discount listed; DeepSeek sells no monthly subscription/coding plan \u2014 prepaid API only",
+     "source": "https://api-docs.deepseek.com/quick_start/pricing",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Self-hosting GLM-5.2: FP8 needs ~860GB VRAM \u2192 8x H200 (1.13TB) recommended ('comfortable'); Q4 on 4x H100 (320GB) is 'tight'; fp8 KV cache + chunked prefill required for 1M ctx; SGLang expert parallelism (--enable-moe-ep) essential for MoE throughput; 8x H100 (640GB) cannot hold FP8 weights",
+     "source": "https://ofox.ai/blog/glm-5-2-self-host-vllm-hardware-cost-2026/",
+     "confidence": "likely"
+    },
+    {
+     "claim": "GPU rental (July 2026): RunPod H200 $4.39/hr per GPU (cluster $4.31), H100 SXM $3.29, B200 $5.89; Lambda B200 $6.99/GPU/hr, H100 SXM $4.29, H100 PCIe $3.29 (no H200 listed); Vast.ai H200 marketplace $2.15\u20134.00/GPU/hr \u2192 8x H200 \u2248 $17\u201335/hr \u2248 $12.5k\u201325k/month 24/7",
+     "source": "https://www.runpod.io/pricing",
+     "confidence": "verified"
+    },
+    {
+     "claim": "Self-host break-even: 8x H200 cloud node at $30\u201350/hr blended = $21\u201336k/mo continuous; breaks even vs hosted only above ~3,000 prompts/day (vs coding plan) or ~10,000+ prompts/day (owned hardware); 'hosted wins for 95% of teams'",
+     "source": "https://ofox.ai/blog/glm-5-2-self-host-vllm-hardware-cost-2026/",
+     "confidence": "likely"
+    },
+    {
+     "claim": "GLM-5.2 is the strongest open-source coding model as of July 2026: Terminal-Bench 2.1 score 81.0 (vs GLM-5.1's 62.0), SWE-bench Pro 62.1; Intelligence Index v4.1 score 51 vs MiniMax-M3 44, DeepSeek V4 Pro 44, Kimi K2.6 43; reported to beat GPT-5.5 on FrontierSWE at ~1/6 the cost",
+     "source": "https://www.eigent.ai/blog/glm-5-2",
+     "confidence": "likely"
+    }
+   ],
+   "sources": [
+    "https://docs.z.ai/devpack/overview",
+    "https://docs.z.ai/guides/overview/pricing",
+    "https://z.ai/subscribe",
+    "https://github.com/zai-org/GLM-5",
+    "https://huggingface.co/zai-org/GLM-5.2",
+    "https://openrouter.ai/api/v1/models/z-ai/glm-5.2/endpoints",
+    "https://deepinfra.com/zai-org/GLM-5.2",
+    "https://platform.kimi.ai/docs/pricing/chat-k27-code",
+    "https://platform.kimi.ai/docs/pricing/chat-k26",
+    "https://platform.kimi.ai/docs/guide/agent-support",
+    "https://www.kimi.com/resources/kimi-k2-6-pricing",
+    "https://platform.minimax.io/docs/guides/pricing-paygo",
+    "https://platform.minimax.io/docs/guides/pricing-token-plan",
+    "https://platform.minimax.io/docs/token-plan/claude-code",
+    "https://api-docs.deepseek.com/quick_start/pricing",
+    "https://www.runpod.io/pricing",
+    "https://lambda.ai/pricing",
+    "https://vast.ai/pricing/gpu/H200",
+    "https://ofox.ai/blog/glm-5-2-self-host-vllm-hardware-cost-2026/",
+    "https://www.aipricing.guru/z-ai-subscription-pricing/",
+    "https://felloai.com/glm-pricing/",
+    "https://www.eigent.ai/blog/glm-5-2",
+    "https://www.scmp.com/tech/big-tech/article/3358434/chinas-zhipu-ai-sparks-new-deepseek-moment-cost-effective-coding-model"
+   ],
+   "open_questions": [
+    "Exact Pro/Max prices could not be read off z.ai/subscribe directly (page is JS-rendered); $18/$72/$160 (+30% promo) is corroborated by multiple secondary sources and 'Lite from $18' on docs.z.ai, but one stale source still shows $10/$30/$80 \u2014 worth confirming in the Z.ai checkout before subscribing",
+    "How the GLM Max plan's ~8,000 prompts/week interacts with fully autonomous 24/7 multi-agent loops (each 'prompt' \u224815\u201320 invocations; does an unattended loop count each turn as a prompt?) \u2014 determines whether Max alone suffices or overflow API is needed",
+    "Kimi Code list-vs-annual pricing discrepancy ($19/39/99/199 vs $15/31/79/159) and its concrete weekly prompt quotas per tier are not published in exact numbers",
+    "MiniMax Token Plan exact monthly token quotas (1.6B/5.1B/9.8B for Plus/Max/Ultra) come from third-party reporting only; the official pricing-token-plan page does not state numbers",
+    "Whether MiniMax's /anthropic endpoint 200K-context report bug (GitHub issue #46) is fixed \u2014 affects Claude Code compaction behavior on M3",
+    "Quality delta of DeepInfra's fp4 quantization of GLM-5.2 vs fp8 endpoints for agentic coding accuracy",
+    "Vast.ai 8x H200 nodes at the low end ($2.15/GPU/hr) are interruptible/marketplace offers \u2014 actual availability and reliability for sustained 24/7 serving unverified",
+    "Z.ai cache-storage 'free (limited-time)' \u2014 end date unknown; cache storage fees could materially change heavy-agentic economics on direct API"
+   ]
+  }
+ },
+ "critique": {
+  "missing": [
+   "No agent ran a single end-to-end test of the core recipe: `claude -p` (or interactive Claude Code) pointed at https://api.z.ai/api/anthropic with a real key and model glm-5.2, exercising a multi-turn tool-use loop. agent-sdk only proved retargeting against a dead endpoint (ConnectionRefused). The entire plan is documented-but-unexecuted; the known 400 breakage class (thinking blocks stripped before tool results \u2014 CCR #1378 for DeepSeek) is unverified for GLM-5.2 on Z.ai's endpoint.",
+   "Whether Z.ai's Anthropic endpoint accepts Claude Code's thinking:{type:'adaptive'} field for unrecognized model names like glm-5.2[1m], and how /effort\u2192GLM 'high'/'max' mapping is transmitted on the wire. If it 400s, the documented auto-disable recovery depends on unmodified error bodies \u2014 untested.",
+   "Anthropic-wire conformance matrix per provider (Z.ai, DeepInfra, Fireworks, Novita, SiliconFlow, Baseten): SSE streaming of tool_use blocks, thinking-block signatures, cache_control honored, /v1/messages/count_tokens present, max output tokens. Only endpoint EXISTENCE was verified, not protocol fidelity. Baseten's exact /v1/messages path is explicitly unconfirmed; Fireworks' Anthropic base (api.fireworks.ai/inference, no /v1) is oddly shaped and unverified.",
+   "Whether prompt caching works on the GLM Coding Plan's Anthropic endpoint (cache_control honored? cache_read tokens reported?). Flagged as open by claude-code-3p. This is a ~10x cost swing on the per-token fallback path and shapes the whole economics model.",
+   "Key/billing disambiguation at Z.ai: does one API key from z.ai/manage-apikey/apikey-list serve both the Coding Plan (quota) and metered PAYG, and which gets billed when both exist? Also whether coding-plan keys work on https://api.z.ai/api/paas/v4/ vs only https://api.z.ai/api/coding/paas/v4 (the two agents give different OpenAI-compat bases without clarifying key compatibility). Risk of silently burning per-token dollars instead of plan quota.",
+   "Concurrency/rate limits on Z.ai's Anthropic endpoint (parallel requests per key, TPM/RPM) \u2014 nowhere captured, yet it's the binding constraint for multi-agent fan-out and 24/7 orchestration. Same for observed tokens/sec on Z.ai first-party serving.",
+   "Quota accounting semantics for headless/subagent traffic: does each `claude -p` invocation, subagent Task, or unattended loop turn count as one 'prompt' (\u224815\u201320 invocations) or worse? Flagged open by economics; determines whether Max plan suffices for the mission at all.",
+   "First-party Pro/Max tier prices unverified (only the $18 Lite floor is first-party; $72/$160 + 30% promo is from a third-party tracker; one stale source says $10/$30/$80). Needs a checkout-page look before subscribing.",
+   "Architecture gap for option (A) understated: Claude Code has NO per-subagent provider routing (issue #38698 open) \u2014 native Task subagents cannot mix Anthropic orchestrator + GLM workers. The only pattern is Bash-spawning child `claude -p` with injected env. Unverified detail that can break it: whether --bare suppresses a user settings.json env block (settings env beats shell exports), and whether inline --settings '{\"env\":{...}}' beats a shell export \u2014 explicitly untested.",
+   "The --input-format stream-json wire format (for driving a long-lived GLM child over stdin) was not fetched; needed for any orchestrator that doesn't want --resume round-trips.",
+   "Browser use \u2014 part of the stated GOAL \u2014 is essentially uncovered: no evidence GLM-5.2 can drive Playwright MCP / claude-in-chrome tool schemas; OpenCode has no built-in browser tool; Cline CLI browser parity is an open question; OpenHands CLI (has browser) is maintenance-mode. No agent tested GLM tool-calling against a browser toolset.",
+   "WebSearch replacement config: Z.ai's bundled Web-Search MCP is named but its endpoint/config/setup for Claude Code or OpenCode was not captured; Claude Code's native WebSearch is unavailable on any third-party base URL.",
+   "ZCode (Zhipu's own harness, shipped ~2026-07-01) is uninvestigated: license, headless/JSON mode, subagents, whether it's open source. It could be the direct answer to option (B) and is a one-line mention.",
+   "CLAUDE_CODE_MAX_RETRIES / API_TIMEOUT_MS semantics unverified \u2014 the observed ~3-minute retry storm against a dead endpoint is unacceptable for orchestration; need the knob that shortens it.",
+   "Terms-of-service/compliance status of routing the Claude Code binary to non-Anthropic models: Anthropic says 'doesn't support' \u2014 is that support-scope only or a usage-policy issue? Also data-residency/privacy review of sending work code to Z.ai \u2014 not addressed by any agent.",
+   "Option (B) recommendation (OpenCode) is not validated hands-on: Z.ai /connect auth flow, subagent-with-GLM behavior, `opencode run --format json` under GLM, and websearch (needs Zen provider or EXA key) are all unexercised; Goose Z.AI custom-provider bug #4685 status unknown; Qwen Code + Z.ai Anthropic endpoint is pure inference."
+  ],
+  "contradictions": [
+   "Haiku-slot recommendation: glm-model says Z.ai's official Claude Code integration recommends 'glm-4.7 for Haiku'; claude-code-3p says the default mapping sets all three tiers to GLM-4.7 and the flagship setup sets ANTHROPIC_DEFAULT_HAIKU_MODEL='glm-4.5-air'. Possibly default-vs-flagship configs, but the summaries assert different 'official' guidance.",
+   "OpenRouter as an Anthropic-wire GLM route: glm-model says the Anthropic Skin is guaranteed ONLY for Anthropic first-party models and GLM via OpenRouter is 'OpenAI-compatible API only'; claude-code-3p and agent-sdk present openrouter.ai/api as an officially documented Claude Code path (with '~anthropic/...' model ids) and leave 'do plain vendor slugs like z-ai/glm-5.2 work there?' open. Directly determines whether OpenRouter is a viable fallback for option (A).",
+   "Coding Plan model roster: harnesses says plans include GLM-5.2/GLM-5-Turbo/GLM-4.7; claude-code-3p and economics add GLM-4.5-Air 'on every tier'.",
+   "OpenAI-compatible base URL: glm-model gives https://api.z.ai/api/paas/v4/ while harnesses gives https://api.z.ai/api/coding/paas/v4 for the Coding Plan \u2014 likely both exist for different billing scopes, but no agent reconciles which key works where.",
+   "Kimi/Moonshot Claude Code base URL: claude-code-3p says https://api.moonshot.ai/anthropic (model kimi-k2.7-code); economics says ANTHROPIC_BASE_URL=https://api.kimi.com/coding/ for Kimi Code subscription. Probably API-vs-subscription endpoints, but presented as conflicting single answers.",
+   "Total parameter count 744B (GitHub README) vs 753B (HF blog/safetensors) \u2014 flagged unresolved by glm-model; economics resolves it as marketed-vs-safetensors but that's an inference, not sourced.",
+   "Together AI context window: 262K (glm-model's OpenRouter bullet) vs 256K (same agent's direct bullet) \u2014 trivial but shows number hygiene issues.",
+   "Internal inconsistency in harnesses: Z.ai devpack 'officially documents' Roo Code as a supported tool while the same summary reports Roo Code archived/dead 2026-05-15 \u2014 the devpack list is stale, so 'officially documented' should be read with suspicion elsewhere too (e.g., OpenRouter endpoint counts ~28 vs ~29)."
+  ],
+  "risks": [
+   "Integration is documented but never executed: the highest-probability failure (multi-turn tool calls + thinking blocks \u2192 400, the exact CCR #1378 class) would surface in the first hour of real testing and could invalidate the primary Z.ai-Anthropic-endpoint plan. One positive signal exists \u2014 Z.ai's own Terminal-Bench 82.7 'with Claude Code harness' \u2014 but its methodology (endpoint, Claude Code version, patches) is unknown.",
+   "Anthropic explicitly does not support non-Claude models through gateways, and is actively tightening (model-string validation in v2.1.200+, gateway discovery filters out non-claude/anthropic ids, Remote Control disabled on non-Anthropic base URLs). Any Claude Code update can break the setup with no recourse; production orchestration needs version pinning + a smoke-test gate.",
+   "Quota architecture mismatch for 24/7 agents: 5-hour + weekly windows, 3x peak / 2x off-peak multipliers on GLM-5.2, and unknown prompt-counting for headless/subagent traffic mean the Max plan's ~8,000 prompts/week could be effectively ~2,700 \u2014 potentially exhausted quickly by multi-agent loops, forcing overflow to per-token where costs are 10x worse if caching is broken.",
+   "Silent prompt-caching loss is the dominant cost risk on every fallback path: any OpenAI-wire hop drops cache_control (documented ~10x inflation), DeepSeek's Anthropic endpoint ignores it, and Z.ai coding-plan behavior is unknown. A heavy day modeled at ~$56 could be ~$300+ without cache reads.",
+   "Model capability gap on exactly the workloads that matter: GLM-5.2 trails Opus most on long-horizon/orchestration suites (SWE-Marathon 13.0 vs 26.0, Tool-Decathlon 48.2 vs 59.9). Community failure modes \u2014 narrated instead of emitted tool calls, stalled loops, subagents that never return \u2014 hit hardest in unattended orchestration; harness-level budgets/retries/watchdogs are mandatory, and all benchmark numbers are vendor-reported with no independent verification.",
+   "Env-precedence footgun: a settings-file env block beats shell exports, so a pinned ANTHROPIC_BASE_URL/AUTH_TOKEN in ~/.claude/settings.json can silently defeat per-invocation retargeting \u2014 child agents billed to the wrong provider (Anthropic key burning on GLM tasks or vice versa) with no error.",
+   "Error-body fidelity requirement: Claude Code's capability auto-disable recovery matches on upstream error wording; any proxy (LiteLLM, CCR) that wraps errors breaks recovery. Choosing a proxy for flexibility can make things strictly worse than direct base-URL pointing.",
+   "Ecosystem churn: Roo Code died, Aider dormant, Codex removed chat wire-API, claude-code-router pivoted to a desktop app with SQLite config (worse for headless), Crush isn't OSI-open. Whatever harness is picked for option (B) may pivot within months; OpenCode's daily-release velocity is also a moving target.",
+   "Operational gaps versus real Claude Code parity: no WebSearch on third-party base URLs, hardcoded 'Claude by Anthropic' identity in the system prompt, [1m] suffix semantics unverified off-Z.ai, and 3-minute retry storms on endpoint failure \u2014 each small, together they degrade the 'Claude-Code-grade' bar the mission sets.",
+   "Sending proprietary work code to Z.ai (and Chinese-hosted OpenRouter endpoints like StreamLake, the cheapest option) has unexamined privacy/compliance implications; nobody assessed data-retention or training-use terms for the Coding Plan."
+  ],
+  "recommended_next_steps": [
+   "Run the smoke battery TODAY before any further research: buy Lite ($12.60 promo, verify price at checkout) or load $5 API credit, point `claude -p` at https://api.z.ai/api/anthropic with glm-5.2 and glm-5.2[1m], and exercise: multi-turn Bash/Edit tool loop, a Task-tool subagent, plan mode, effort xhigh, and a deliberately failing request \u2014 record any 400s, whether recovery auto-disables cleanly, and whether usage shows cache_read_input_tokens (answers the caching question empirically).",
+   "Empirically settle the env-injection recipe for spawning GLM children from an Anthropic-authed orchestrator: test shell-export vs inline --settings '{\"env\":...}' vs ~/.claude/settings.json precedence, confirm --bare behavior, and freeze one canonical `claude -p --bare --settings ...` invocation as the option-(A) building block.",
+   "Verify quota semantics on the plan: run ~20 headless invocations, then read the Z.ai usage dashboard to learn how prompts are counted for -p/subagent traffic and what concurrency the endpoint allows \u2014 this decides Max-plan sufficiency vs overflow architecture.",
+   "Resolve the OpenRouter contradiction with a $1 test: send z-ai/glm-5.2 as the model to openrouter.ai/api (Anthropic wire) from Claude Code; if rejected, the fallback-provider story is DeepInfra/Fireworks/Novita direct Anthropic endpoints \u2014 smoke-test one of those too (verify Baseten/Fireworks exact paths while at it).",
+   "Hands-on validate option (B) with OpenCode: /connect GLM Coding Plan, run the same task suite via `opencode run --format json` and a subagent, compare tool-call fidelity against the Claude Code run; note websearch behavior. Timebox Qwen Code as runner-up only if OpenCode disappoints.",
+   "Investigate ZCode for an hour (license, headless mode, subagents, GLM tuning) \u2014 as Zhipu's first-party harness it may leapfrog the option-(B) shortlist and its models are presumably tuned to it.",
+   "Test the browser-use leg explicitly: give GLM-5.2 (in whichever harness won) Playwright MCP or claude-in-chrome-equivalent tools and verify it emits correct tool calls rather than narrating \u2014 the GOAL includes browser use and this is currently zero-evidence.",
+   "Confirm Pro/Max pricing in the z.ai checkout (JS-rendered page needs a browser) and capture the promo end-date and cache-storage 'free (limited-time)' terms before committing to the economics model.",
+   "For production: pin the Claude Code version, add a CI smoke test that runs one GLM tool-loop per day to catch Anthropic-side breakage, set API_TIMEOUT_MS/retry knobs (verify which actually shorten the 3-min retry storm), and keep DeepSeek v4 prepaid as quota-overflow hedge only after verifying its Anthropic endpoint's no-cache cost impact.",
+   "Fetch the stream-json input wire format doc and the arXiv PDF (param count) as low-priority cleanup; neither blocks building, both close open questions cheaply."
+  ]
+ }
+}
