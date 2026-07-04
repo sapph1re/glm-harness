@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# claude-glm — full interactive Claude Code UX running on a GLM-class model.
+#
+# Usage: claude-glm [claude args...]        (interactive TUI on the GLM model)
+#
+# Uses an isolated CLAUDE_CONFIG_DIR (~/.config/glm-harness/claude-config) so
+# your main Claude Code login/config is untouched; project-level .claude/
+# settings still apply. Config: ~/.config/glm-harness/env (see env.example).
+set -euo pipefail
+
+CONFIG="${GLM_HARNESS_ENV:-$HOME/.config/glm-harness/env}"
+if [ -f "$CONFIG" ]; then
+  # shellcheck disable=SC1090
+  source "$CONFIG"
+fi
+: "${GLM_BASE_URL:?GLM_BASE_URL not set — create $CONFIG (see config/env.example)}"
+: "${GLM_AUTH_TOKEN:?GLM_AUTH_TOKEN not set in $CONFIG}"
+: "${GLM_MODEL:?GLM_MODEL not set in $CONFIG}"
+
+GLM_CONFIG_DIR="${GLM_CONFIG_DIR:-$HOME/.config/glm-harness/claude-config}"
+if [ ! -f "$GLM_CONFIG_DIR/.claude.json" ]; then
+  mkdir -p "$GLM_CONFIG_DIR"
+  printf '{"hasCompletedOnboarding": true}' > "$GLM_CONFIG_DIR/.claude.json"
+fi
+
+exec env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT -u CLAUDE_CODE_SSE_PORT \
+  CLAUDE_CONFIG_DIR="$GLM_CONFIG_DIR" \
+  ANTHROPIC_BASE_URL="$GLM_BASE_URL" \
+  ANTHROPIC_AUTH_TOKEN="$GLM_AUTH_TOKEN" \
+  ANTHROPIC_MODEL="$GLM_MODEL" \
+  ANTHROPIC_SMALL_FAST_MODEL="${GLM_SMALL_MODEL:-$GLM_MODEL}" \
+  CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
+  claude "$@"

@@ -1,0 +1,45 @@
+#!/usr/bin/env bash
+# glm-agent — spawn a headless GLM-powered Claude Code agent (full tool set).
+#
+# Usage:
+#   glm-agent "prompt"                          one-shot; prints result text
+#   glm-agent --output-format json "prompt"     full JSON envelope (session_id, usage, ...)
+#   glm-agent --resume <session_id> "prompt"    continue a previous session
+#   glm-agent <any other claude flags> "prompt"
+#
+# Env:
+#   GLM_HARNESS_ENV   config file (default ~/.config/glm-harness/env)
+#   GLM_AGENT_SAFE=1  don't bypass permissions (default: bypass, it's an agent)
+#
+# The agent runs with an isolated CLAUDE_CONFIG_DIR so it never touches your
+# main Claude Code auth/config.
+set -euo pipefail
+
+CONFIG="${GLM_HARNESS_ENV:-$HOME/.config/glm-harness/env}"
+if [ -f "$CONFIG" ]; then
+  # shellcheck disable=SC1090
+  source "$CONFIG"
+fi
+: "${GLM_BASE_URL:?GLM_BASE_URL not set — create $CONFIG (see config/env.example)}"
+: "${GLM_AUTH_TOKEN:?GLM_AUTH_TOKEN not set in $CONFIG}"
+: "${GLM_MODEL:?GLM_MODEL not set in $CONFIG}"
+
+GLM_CONFIG_DIR="${GLM_CONFIG_DIR:-$HOME/.config/glm-harness/claude-config}"
+if [ ! -f "$GLM_CONFIG_DIR/.claude.json" ]; then
+  mkdir -p "$GLM_CONFIG_DIR"
+  printf '{"hasCompletedOnboarding": true}' > "$GLM_CONFIG_DIR/.claude.json"
+fi
+
+PERM_ARGS=(--dangerously-skip-permissions)
+if [ "${GLM_AGENT_SAFE:-0}" = "1" ]; then
+  PERM_ARGS=()
+fi
+
+exec env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT -u CLAUDE_CODE_SSE_PORT \
+  CLAUDE_CONFIG_DIR="$GLM_CONFIG_DIR" \
+  ANTHROPIC_BASE_URL="$GLM_BASE_URL" \
+  ANTHROPIC_AUTH_TOKEN="$GLM_AUTH_TOKEN" \
+  ANTHROPIC_MODEL="$GLM_MODEL" \
+  ANTHROPIC_SMALL_FAST_MODEL="${GLM_SMALL_MODEL:-$GLM_MODEL}" \
+  CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
+  claude -p "${PERM_ARGS[@]}" "$@"

@@ -1,0 +1,5 @@
+mock/mock.log
+mock/sandbox/
+mock/.claude-test/
+*.log
+.DS_Store
