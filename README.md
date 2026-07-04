@@ -23,4 +23,9 @@ Either suffices; both are being pursued until one proves out end-to-end.
 
 ## Status
 
-- 2026-07-04: project started. Research workflow running; mock-endpoint validation of `ANTHROPIC_BASE_URL` retargeting in progress.
+- 2026-07-04: project started. Mechanism validated against local mock (full tool loop, resume, JSON). Deep research completed (`research/`).
+- 2026-07-05: **MISSION ACCOMPLISHED — both criteria live on GLM-5.2** via Z.ai coding plan (Lite):
+  - **A**: `glm-agent` spawns headless GLM-5.2 Claude Code agents — smoke battery 6/6 PASS (tool loop, resume, prompt caching ✓, Task sub-subagents ✓, structured output ✓); real coding task independently verified (7/7 tests); WebSearch works (Z.ai server-side); browser use works (Playwright MCP); WebFetch absent (use curl/MCP).
+  - **B**: `claude-glm` (full Claude Code UX on GLM-5.2) + OpenCode 1.17.13 (`opencode run -m zai-coding-plan/glm-5.2`, tool use verified).
+  - Rollout: `glm-agent`/`claude-glm`/`glm-smoke` on PATH (`~/.local/bin`), global `/glm-agent` skill, CLAUDE.md pointer.
+  - Quota: full validation night ≈ 3% of 5h window / 1% of weekly (Lite). GLM-5.2 costs 3× quota during peak 13:00–17:00 Bangkok.

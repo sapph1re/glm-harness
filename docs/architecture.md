@@ -61,11 +61,48 @@ cd sandbox
 ../../bin/glm-agent --output-format json "hi" # expect MOCK-OK JSON envelope
 ```
 
+## Live validation (2026-07-05, Z.ai coding plan Lite, GLM-5.2)
+
+All via `glm-agent` against `https://api.z.ai/api/anthropic`:
+
+| Capability | Result |
+|---|---|
+| Text turn + JSON envelope | PASS (6.6 s first call) |
+| Agentic tool loop (Write/Bash) | PASS |
+| Multi-turn `--resume` | PASS (context retained) |
+| Prompt caching | **PASS — real cache_read tokens (17.6k)** |
+| Task-tool subagents (GLM spawning sub-subagents) | PASS |
+| Structured output `--json-schema` | PASS |
+| Real coding task (module + 7 tests, iterate) | PASS — 4 turns/61 s, tests independently re-run: 7/7 |
+| WebSearch | PASS (Z.ai server-side substitute; live news retrieved) |
+| Browser use (Playwright MCP via `--mcp-config`) | PASS — `npx -y` required, else MCP dies on install prompt |
+| WebFetch | ABSENT on third-party endpoints — use `curl` or web-reader MCP |
+| Thinking-block/beta-field 400s (top researched risk) | did not occur |
+
+Criterion B additionally validated on OpenCode 1.17.13:
+`opencode run -m zai-coding-plan/glm-5.2` with project `opencode.json`
+`{"permission":{"edit":"allow","bash":"allow"}}` — tool use verified.
+OpenCode auth is non-interactive via `~/.local/share/opencode/auth.json`
+(`zai-coding-plan` provider, models.dev registry).
+
+Quota observed: ~20 invocations ≈ 3% of the 5-hour window, 1% of weekly
+(Lite tier). GLM-5.2 burns 3× quota during peak 13:00–17:00 Asia/Bangkok.
+Separate monthly quota for Web-Search/Reader MCP calls.
+
+## Global rollout
+
+- `~/.local/bin/{glm-agent,claude-glm,glm-smoke}` → symlinks into this repo
+- `~/.claude/skills/glm-agent/SKILL.md` — any Claude Code session can spawn
+  GLM subagents (usage, browser recipe, limits, ops runbook)
+- Global CLAUDE.md "External Models" entry points here
+- Provider key: `~/.config/glm-harness/env` (mode 600; never committed)
+
 ## Open items
 
-- Provider selection + real key (research workflow: providers, Anthropic-compat
-  endpoints, economics) — see `research/` once written.
-- Live end-to-end verification on real GLM (tool-call fidelity, subagents,
-  long agentic sessions).
-- Global rollout: symlinks in `~/.local/bin`, a global skill for spawning GLM
-  subagents, CLAUDE.md pointer.
+- Long-horizon orchestration quality on GLM-5.2 (benchmarks say weakest spot
+  — SWE-Marathon 13 vs Opus 26): keep delegated tasks scoped; verify outputs.
+- Anthropic doesn't support non-Claude models behind Claude Code: a CLI update
+  can break retargeting. Mitigation: run `glm-smoke` after Claude Code updates;
+  mock profile catches plumbing regressions free.
+- Possible follow-ups: DeepSeek overflow profile live-test, ZCode (Zhipu's own
+  harness) evaluation, `--bare` + inline `--settings` env precedence test.
