@@ -10,8 +10,9 @@ Anthropic wire format (`/v1/messages`), via environment variables:
 | `ANTHROPIC_BASE_URL` | All API traffic goes here instead of api.anthropic.com |
 | `ANTHROPIC_AUTH_TOKEN` | Sent as `Authorization: Bearer <token>` |
 | `ANTHROPIC_MODEL` | Arbitrary model ID passed through in requests |
-| `ANTHROPIC_SMALL_FAST_MODEL` | Model for background/haiku-class calls |
-| `CLAUDE_CONFIG_DIR` | Isolated config so main login/config is untouched |
+| `ANTHROPIC_DEFAULT_OPUS/SONNET/HAIKU/FABLE_MODEL` | What each model alias resolves to (haiku slot = background/fast calls; `ANTHROPIC_SMALL_FAST_MODEL` is deprecated) |
+| `CLAUDE_CODE_SUBAGENT_MODEL` | Pins subagent model (built-ins hardcode Claude names) |
+| `CLAUDE_CONFIG_DIR` | Separate config namespace so main login/config is untouched |
 
 Validated against a local mock server (`mock/mock_anthropic.py`), with zero
 provider dependency:
@@ -37,14 +38,18 @@ skills, hooks — with no code changes.
   `--resume` multi-turn), full tool set enabled.
 - `bin/claude-glm` — interactive Claude Code TUI on GLM (criterion B).
   Identical env plumbing, no `-p`.
-- `config/env.example` → `~/.config/glm-harness/env` — single source of
-  provider truth (`GLM_BASE_URL`, `GLM_AUTH_TOKEN`, `GLM_MODEL`,
-  `GLM_SMALL_MODEL`). Swap mock → real provider by editing this file only.
+- `bin/glm-smoke` — end-to-end smoke battery (6 tests: text turn, tool loop,
+  resume, prompt caching, Task subagent, structured output); exit code =
+  number of failures.
+- `config/env.example` → `~/.config/glm-harness/env` — default provider
+  config (`GLM_BASE_URL`, `GLM_AUTH_TOKEN`, `GLM_MODEL`, `GLM_SMALL_MODEL`).
+  Named alternates: `config/profiles/*.env` → `~/.config/glm-harness/profiles/`,
+  selected per-invocation with `GLM_PROFILE=<name>` (e.g. `mock`, `deepseek`).
 - `mock/mock_anthropic.py` — mock Anthropic API server (streaming + JSON +
   count_tokens; scripted tool-use scenario triggered by "TOOL-LOOP-TEST" in
   the prompt). Regression-test the plumbing without spending tokens.
 
-## Isolation model
+## Config-namespace isolation (NOT a sandbox)
 
 GLM sessions run with `CLAUDE_CONFIG_DIR=~/.config/glm-harness/claude-config`:
 separate auth (provider token, not the Anthropic subscription), separate
@@ -52,13 +57,22 @@ history/sessions, seeded `hasCompletedOnboarding`. Project-level `.claude/`
 (CLAUDE.md, agents, skills) still applies inside whatever repo the agent
 works in. The user's global `~/.claude` is never touched.
 
+This isolates Claude Code's config/auth/history NAMESPACE only. It is NOT a
+security boundary: spawned agents run with this user's full privileges, and
+`glm-agent` bypasses permission prompts by default (`GLM_AGENT_SAFE=1` to
+disable; `GLM_MAX_TURNS`, default 50, caps runaway loops). Treat a GLM agent
+exactly like any locally-run autonomous agent.
+
 ## Test procedure (no key needed)
 
+From the repo root, in any shell:
+
 ```sh
-cd mock && python3 mock_anthropic.py 8399 &   # start mock
-cd sandbox
-../../bin/glm-agent "TOOL-LOOP-TEST"          # expect TOOL-LOOP-COMPLETE + tool-proof.txt
-../../bin/glm-agent --output-format json "hi" # expect MOCK-OK JSON envelope
+python3 mock/mock_anthropic.py 8399 &         # start mock (cwd-independent)
+GLM_PROFILE=mock bin/glm-agent "TOOL-LOOP-TEST"          # expect TOOL-LOOP-COMPLETE; writes tool-proof.txt in cwd
+GLM_PROFILE=mock bin/glm-agent --output-format json "hi" # expect MOCK-OK JSON envelope
+GLM_PROFILE=mock bin/glm-smoke                # full battery (cache/subagent tests WARN on mock)
+kill %1; rm -f tool-proof.txt                 # cleanup
 ```
 
 ## Live validation (2026-07-05, Z.ai coding plan Lite, GLM-5.2)

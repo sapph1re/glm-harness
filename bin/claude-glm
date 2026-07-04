@@ -3,15 +3,27 @@
 #
 # Usage: claude-glm [claude args...]        (interactive TUI on the GLM model)
 #
-# Uses an isolated CLAUDE_CONFIG_DIR (~/.config/glm-harness/claude-config) so
-# your main Claude Code login/config is untouched; project-level .claude/
-# settings still apply. Config: ~/.config/glm-harness/env (see env.example).
+# Env: GLM_HARNESS_ENV (config file, default ~/.config/glm-harness/env) or
+# GLM_PROFILE (named profile in ~/.config/glm-harness/profiles/<name>.env).
+#
+# Uses an isolated CLAUDE_CONFIG_DIR (~/.config/glm-harness/claude-config):
+# that isolates Claude Code's config/auth/history NAMESPACE only — it is NOT
+# a security sandbox. Project-level .claude/ settings still apply.
 set -euo pipefail
+umask 077
 
-CONFIG="${GLM_HARNESS_ENV:-$HOME/.config/glm-harness/env}"
+command -v claude >/dev/null 2>&1 || {
+  echo "claude-glm: requires the Claude Code CLI ('claude') on PATH" >&2; exit 127; }
+
+CONFIG="${GLM_HARNESS_ENV:-}"
+if [ -z "$CONFIG" ] && [ -n "${GLM_PROFILE:-}" ]; then
+  CONFIG="${GLM_PROFILE_DIR:-$HOME/.config/glm-harness/profiles}/$GLM_PROFILE.env"
+  [ -f "$CONFIG" ] || { echo "claude-glm: profile '$GLM_PROFILE' not found at $CONFIG" >&2; exit 1; }
+fi
+CONFIG="${CONFIG:-$HOME/.config/glm-harness/env}"
 if [ -f "$CONFIG" ]; then
   # shellcheck disable=SC1090
-  source "$CONFIG"
+  source "$CONFIG" || true   # missing vars are caught by the :? guards below
 fi
 : "${GLM_BASE_URL:?GLM_BASE_URL not set — create $CONFIG (see config/env.example)}"
 : "${GLM_AUTH_TOKEN:?GLM_AUTH_TOKEN not set in $CONFIG}"

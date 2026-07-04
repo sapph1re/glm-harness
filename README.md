@@ -18,7 +18,9 @@ Either suffices; both are being pursued until one proves out end-to-end.
 
 - `docs/` — architecture and design docs (source of truth)
 - `research/` — research findings (provider landscape, harness survey, economics)
-- `bin/` — wrapper scripts / launchers
+- `bin/` — wrapper scripts / launchers (`glm-agent`, `claude-glm`, `glm-smoke`)
+- `config/` — provider env profiles (`env.example` → `~/.config/glm-harness/env` on first
+  setup — never overwrite an existing one; `profiles/*.env` for `GLM_PROFILE=<name>`)
 - `mock/` — mock Anthropic API server for plumbing validation without a provider key
 
 ## Status

@@ -9,9 +9,17 @@ set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 AGENT="$HERE/glm-agent"
-WORK="$(mktemp -d /tmp/glm-smoke.XXXXXX)"
+
+# Resolve a relative GLM_HARNESS_ENV to absolute BEFORE we cd into the workdir
+if [ -n "${GLM_HARNESS_ENV:-}" ] && [ "${GLM_HARNESS_ENV#/}" = "$GLM_HARNESS_ENV" ]; then
+  GLM_HARNESS_ENV="$(cd "$(dirname "$GLM_HARNESS_ENV")" && pwd)/$(basename "$GLM_HARNESS_ENV")" \
+    || { echo "glm-smoke: cannot resolve GLM_HARNESS_ENV" >&2; exit 1; }
+  export GLM_HARNESS_ENV
+fi
+
+WORK="$(mktemp -d /tmp/glm-smoke.XXXXXX)" || { echo "glm-smoke: mktemp failed" >&2; exit 1; }
 trap 'rm -rf "$WORK"' EXIT
-cd "$WORK"
+cd "$WORK" || { echo "glm-smoke: cd $WORK failed" >&2; exit 1; }
 
 FAILS=0
 note() { printf '%s\n' "$*"; }
@@ -43,7 +51,7 @@ fi
 note "== 3. multi-turn resume =="
 if [ -n "$SESSION" ]; then
   OUT=$("$AGENT" --resume "$SESSION" --output-format json "What word did I ask you to reply with in my previous message? Answer with just that word." 2>&1)
-  if printf '%s' "$OUT" | jqpy "assert d['session_id']=='$SESSION'; assert not d['is_error']; print('resumed:', d['result'][:60])" 2>/dev/null; then
+  if printf '%s' "$OUT" | SESSION="$SESSION" python3 -c "import json,sys,os; d=json.load(sys.stdin); assert d['session_id']==os.environ['SESSION']; assert not d['is_error']; print('resumed:', d['result'][:60])" 2>/dev/null; then
     pass "resume kept session"
   else
     fail "resume: $(printf '%s' "$OUT" | head -3)"

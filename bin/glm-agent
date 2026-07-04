@@ -8,18 +8,32 @@
 #   glm-agent <any other claude flags> "prompt"
 #
 # Env:
-#   GLM_HARNESS_ENV   config file (default ~/.config/glm-harness/env)
-#   GLM_AGENT_SAFE=1  don't bypass permissions (default: bypass, it's an agent)
+#   GLM_HARNESS_ENV    config file (default ~/.config/glm-harness/env)
+#   GLM_PROFILE        named profile: sources ~/.config/glm-harness/profiles/<name>.env
+#                      (GLM_HARNESS_ENV wins if both are set)
+#   GLM_AGENT_SAFE=1   don't bypass permissions (default: bypass, it's an agent)
+#   GLM_MAX_TURNS      agentic-turn ceiling (default 50; runaway guard)
 #
-# Runs with an isolated CLAUDE_CONFIG_DIR so it never touches your main
-# Claude Code auth/config. Keep that dir's settings.json free of an "env"
+# Runs with an isolated CLAUDE_CONFIG_DIR: that isolates Claude Code's
+# config/auth/history NAMESPACE only — it is NOT a security sandbox; the
+# agent runs with this user's full privileges (and by default with
+# permissions bypassed). Keep that dir's settings.json free of an "env"
 # block — settings-file env beats shell exports and would defeat retargeting.
 set -euo pipefail
+umask 077
 
-CONFIG="${GLM_HARNESS_ENV:-$HOME/.config/glm-harness/env}"
+command -v claude >/dev/null 2>&1 || {
+  echo "glm-agent: requires the Claude Code CLI ('claude') on PATH" >&2; exit 127; }
+
+CONFIG="${GLM_HARNESS_ENV:-}"
+if [ -z "$CONFIG" ] && [ -n "${GLM_PROFILE:-}" ]; then
+  CONFIG="${GLM_PROFILE_DIR:-$HOME/.config/glm-harness/profiles}/$GLM_PROFILE.env"
+  [ -f "$CONFIG" ] || { echo "glm-agent: profile '$GLM_PROFILE' not found at $CONFIG" >&2; exit 1; }
+fi
+CONFIG="${CONFIG:-$HOME/.config/glm-harness/env}"
 if [ -f "$CONFIG" ]; then
   # shellcheck disable=SC1090
-  source "$CONFIG"
+  source "$CONFIG" || true   # missing vars are caught by the :? guards below
 fi
 : "${GLM_BASE_URL:?GLM_BASE_URL not set — create $CONFIG (see config/env.example)}"
 : "${GLM_AUTH_TOKEN:?GLM_AUTH_TOKEN not set in $CONFIG}"
@@ -40,9 +54,12 @@ if [ -z "$COMPACT_WINDOW" ]; then
   esac
 fi
 
-PERM_ARGS=(--dangerously-skip-permissions)
-if [ "${GLM_AGENT_SAFE:-0}" = "1" ]; then
-  PERM_ARGS=()
+# Extra args go BEFORE "$@" so explicit caller flags win.
+# NB: expansions use the ${arr[@]+...} idiom — plain "${arr[@]}" on an empty
+# array is an unbound-variable error under set -u on macOS /bin/bash 3.2.
+EXTRA_ARGS=(--max-turns "${GLM_MAX_TURNS:-50}")
+if [ "${GLM_AGENT_SAFE:-0}" != "1" ]; then
+  EXTRA_ARGS=("${EXTRA_ARGS[@]}" --dangerously-skip-permissions)
 fi
 
 SMALL="${GLM_SMALL_MODEL:-$GLM_MODEL}"
@@ -61,4 +78,4 @@ exec env -u CLAUDECODE -u CLAUDE_CODE_ENTRYPOINT -u CLAUDE_CODE_SSE_PORT \
   API_TIMEOUT_MS="${GLM_API_TIMEOUT_MS:-3000000}" \
   CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC=1 \
   ${GLM_DISABLE_BETAS:+CLAUDE_CODE_DISABLE_EXPERIMENTAL_BETAS=1} \
-  claude -p "${PERM_ARGS[@]}" "$@"
+  claude -p ${EXTRA_ARGS[@]+"${EXTRA_ARGS[@]}"} "$@"
