@@ -4,7 +4,7 @@
 # Each test prints PASS/FAIL; exit code = number of failures.
 #
 #   glm-smoke            run all tests
-#   GLM_HARNESS_ENV=...  test an alternate profile (e.g. config/env.mock)
+#   GLM_PROFILE=mock glm-smoke   test the mock profile (start mock/mock_anthropic.py first)
 set -uo pipefail
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

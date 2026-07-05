@@ -1,35 +1,49 @@
 # glm-harness
 
-Mission: reliable, versatile access to frontier open-source models (GLM 5.x) with Claude-Code-grade agentic workflows — tools, subagents, browser use, headless orchestration.
+Run the full **Claude Code** agent harness on **GLM-5.2** — Z.ai's open-weights frontier model.
 
-## Success criteria
+Claude Code can be retargeted at any endpoint speaking the Anthropic Messages wire format
+(via `ANTHROPIC_BASE_URL` + friends). Z.ai ships exactly such an endpoint for GLM-5.2.
+This repo wires it all up, giving you Claude Code's complete tool set — file ops, bash,
+subagents, MCP, browser use — with an open model driving it:
 
-- **A — GLM subagents from Claude Code**: a running Claude Code session can spawn a subagent whose LLM is GLM 5.x, give it full tools, communicate with it, and collect results.
-- **B — Independent GLM-native harness**: a standalone Claude-Code-like harness where GLM 5.x is the driving model (reusing/retargeting Claude Code itself or an open-source harness like OpenCode).
+- **`glm-agent "task"`** — headless GLM agent, full tools. `--output-format json` returns
+  `result`, `session_id`, `usage` for programmatic orchestration; `--resume <session_id>`
+  continues a session; `--json-schema` gives structured output.
+- **`claude-glm`** — the full interactive Claude Code TUI running on GLM-5.2.
+- **`glm-smoke`** — 6-test validation battery (tool loop, resume, caching, subagents, …).
+- **`skills/`** — two Claude Code skills that teach an (Anthropic-powered) Claude Code
+  session to spawn GLM subagents and run multi-perspective GLM review panels.
 
-Either suffices; both are being pursued until one proves out end-to-end.
+```console
+$ glm-agent --output-format json "Create hello.txt containing 'hi', read it back"
+{"result":"Done — hello.txt contains: hi","session_id":"9f2c…","usage":{…},…}
+```
 
-## Constraints
+> ⚠️ `glm-agent` bypasses permission prompts by default and is **not a sandbox** — the
+> agent runs with your user's full privileges, like any locally-run autonomous agent.
+> Set `GLM_AGENT_SAFE=1` to keep permission prompts.
 
-- This machine (16 GB RAM MacBook) must NOT run models locally — inference via API providers (Z.ai, OpenRouter, DeepInfra, …) or a rented server, whichever is more economical.
-- Final deliverables must be globally available to any Claude Code session (global skills / `~/.local/bin` wrappers / global CLAUDE.md pointers), not confined to this directory. This directory holds the working artifacts.
-
-## Quickstart (new machine)
+## Quickstart
 
 Prereqs: the Claude Code CLI (`claude`, v2.1.x+) on PATH; Python 3; a [Z.ai](https://z.ai/subscribe)
 account with a GLM Coding Plan (Lite is enough) or API credit — create an API key at
-z.ai → API Keys.
+z.ai → API Keys. The block below is safe to re-run (it won't clobber an existing config).
 
 ```sh
-git clone <this-repo> && cd glm-harness
+git clone https://github.com/sapph1re/glm-harness && cd glm-harness
 mkdir -p ~/.config/glm-harness/profiles ~/.local/bin
-cp config/env.example ~/.config/glm-harness/env        # then paste your Z.ai key into it
+[ -f ~/.config/glm-harness/env ] || cp config/env.example ~/.config/glm-harness/env
 cp config/profiles/*.env ~/.config/glm-harness/profiles/
 chmod 600 ~/.config/glm-harness/env ~/.config/glm-harness/profiles/*
-ln -s "$PWD/bin/glm-agent" "$PWD/bin/claude-glm" "$PWD/bin/glm-smoke" ~/.local/bin/
+ln -sf "$PWD/bin/glm-agent" "$PWD/bin/claude-glm" "$PWD/bin/glm-smoke" ~/.local/bin/
 ```
 
-Verify — no key needed (mock endpoint), then live:
+Paste your Z.ai key into `~/.config/glm-harness/env`, and make sure `~/.local/bin` is on
+your PATH (`export PATH="$HOME/.local/bin:$PATH"` in your shell rc if it isn't — or just
+call the tools as `bin/glm-agent` from the repo).
+
+Verify — first without a key (local mock endpoint), then live:
 
 ```sh
 python3 mock/mock_anthropic.py 8399 &
@@ -38,32 +52,45 @@ kill %1
 glm-smoke                           # live battery (~8 quota invocations)
 ```
 
-Then: `glm-agent "task"` for headless agents (JSON: `--output-format json`),
-`claude-glm` for the full interactive Claude Code UX on GLM-5.2.
-
-Optional — teach your Claude Code sessions to drive GLM agents (skills):
+Optional — teach your Claude Code sessions to drive GLM agents:
 
 ```sh
-cp -r skills/glm-agent skills/glm-review ~/.claude/skills/
+mkdir -p ~/.claude/skills && cp -r skills/glm-agent skills/glm-review ~/.claude/skills/
 ```
 
 Fully-open-source alternative harness on the same plan: [OpenCode](https://opencode.ai) —
 `opencode run -m zai-coding-plan/glm-5.2 "task"`.
 
+## Validated capabilities (2026-07-05, GLM-5.2 on Z.ai coding plan)
+
+Full agentic tool loop · Task-tool subagents (GLM spawning sub-subagents) · multi-turn
+resume · prompt caching (real `cache_read` tokens) · structured output · WebSearch
+(Z.ai server-side substitute) · browser use via Playwright MCP. Not available on
+third-party endpoints: WebFetch (agents use `curl` or an MCP reader instead).
+Full validation matrix and protocol notes: [docs/architecture.md](docs/architecture.md).
+
+## Ops notes
+
+- **Quota** (coding plan): 5-hour + weekly windows. GLM-5.2 burns 3× quota during peak
+  (14:00–18:00 UTC+8 = 06:00–10:00 UTC). On the Lite tier keep **≤3 concurrent agents** —
+  more triggers spurious "Prompt is too long" errors.
+- **Compatibility**: Anthropic doesn't officially support non-Claude models behind Claude
+  Code; a CLI update may break retargeting. After updates run `glm-smoke`; the mock
+  profile (`GLM_PROFILE=mock`) isolates plumbing from provider issues.
+- Alternate providers (same wire pattern): `config/profiles/` ships DeepSeek and Kimi
+  templates (documented, untested) — select with `GLM_PROFILE=<name>`.
+
 ## Layout
 
-- `docs/` — architecture and design docs (source of truth)
-- `research/` — research findings (provider landscape, harness survey, economics)
-- `bin/` — wrapper scripts / launchers (`glm-agent`, `claude-glm`, `glm-smoke`)
-- `config/` — provider env profiles (`env.example` → `~/.config/glm-harness/env` on first
-  setup — never overwrite an existing one; `profiles/*.env` for `GLM_PROFILE=<name>`)
-- `mock/` — mock Anthropic API server for plumbing validation without a provider key
+- `bin/` — `glm-agent`, `claude-glm`, `glm-smoke`
+- `config/` — provider env profiles (`env.example` → `~/.config/glm-harness/env`;
+  `profiles/*.env` for `GLM_PROFILE=<name>`)
+- `skills/` — Claude Code skills (GLM subagents, GLM review panels)
+- `mock/` — mock Anthropic API server (validate plumbing with zero API spend;
+  scripted tool-use + error injection)
+- `docs/` — [architecture & validation](docs/architecture.md), [project log](docs/project-log.md)
+- `research/` — provider landscape, harness survey, economics (July 2026, with sources)
 
-## Status
+## License
 
-- 2026-07-04: project started. Mechanism validated against local mock (full tool loop, resume, JSON). Deep research completed (`research/`).
-- 2026-07-05: **MISSION ACCOMPLISHED — both criteria live on GLM-5.2** via Z.ai coding plan (Lite):
-  - **A**: `glm-agent` spawns headless GLM-5.2 Claude Code agents — smoke battery 6/6 PASS (tool loop, resume, prompt caching ✓, Task sub-subagents ✓, structured output ✓); real coding task independently verified (7/7 tests); WebSearch works (Z.ai server-side); browser use works (Playwright MCP); WebFetch absent (use curl/MCP).
-  - **B**: `claude-glm` (full Claude Code UX on GLM-5.2) + OpenCode 1.17.13 (`opencode run -m zai-coding-plan/glm-5.2`, tool use verified).
-  - Rollout: `glm-agent`/`claude-glm`/`glm-smoke` on PATH (`~/.local/bin`), global `/glm-agent` skill, CLAUDE.md pointer.
-  - Quota: full validation night ≈ 3% of 5h window / 1% of weekly (Lite). GLM-5.2 costs 3× quota during peak 13:00–17:00 Bangkok.
+MIT

@@ -29,6 +29,14 @@ fi
 : "${GLM_AUTH_TOKEN:?GLM_AUTH_TOKEN not set in $CONFIG}"
 : "${GLM_MODEL:?GLM_MODEL not set in $CONFIG}"
 
+# Reachability preflight (see glm-agent); skip with GLM_SKIP_PREFLIGHT=1
+if [ "${GLM_SKIP_PREFLIGHT:-0}" != "1" ] && command -v curl >/dev/null 2>&1; then
+  curl -sS -m 3 -o /dev/null "$GLM_BASE_URL" 2>/dev/null || {
+    echo "claude-glm: $GLM_BASE_URL is not reachable — is the provider/mock server up? (GLM_SKIP_PREFLIGHT=1 to bypass)" >&2
+    exit 1
+  }
+fi
+
 GLM_CONFIG_DIR="${GLM_CONFIG_DIR:-$HOME/.config/glm-harness/claude-config}"
 if [ ! -f "$GLM_CONFIG_DIR/.claude.json" ]; then
   mkdir -p "$GLM_CONFIG_DIR"

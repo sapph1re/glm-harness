@@ -100,7 +100,7 @@ OpenCode auth is non-interactive via `~/.local/share/opencode/auth.json`
 (`zai-coding-plan` provider, models.dev registry).
 
 Quota observed: ~20 invocations ≈ 3% of the 5-hour window, 1% of weekly
-(Lite tier). GLM-5.2 burns 3× quota during peak 13:00–17:00 Asia/Bangkok.
+(Lite tier). GLM-5.2 burns 3× quota during peak 14:00–18:00 UTC+8.
 Separate monthly quota for Web-Search/Reader MCP calls.
 
 ## Global rollout

@@ -39,6 +39,17 @@ fi
 : "${GLM_AUTH_TOKEN:?GLM_AUTH_TOKEN not set in $CONFIG}"
 : "${GLM_MODEL:?GLM_MODEL not set in $CONFIG}"
 
+# Reachability preflight: an unreachable endpoint otherwise means a silent
+# multi-minute hang (claude retries internally). Only connection-level
+# failures abort — HTTP 4xx/5xx means the server is up (no -f on purpose).
+# Skip with GLM_SKIP_PREFLIGHT=1 (e.g. no curl, or an endpoint that drops GET).
+if [ "${GLM_SKIP_PREFLIGHT:-0}" != "1" ] && command -v curl >/dev/null 2>&1; then
+  curl -sS -m 3 -o /dev/null "$GLM_BASE_URL" 2>/dev/null || {
+    echo "glm-agent: $GLM_BASE_URL is not reachable — is the provider/mock server up? (GLM_SKIP_PREFLIGHT=1 to bypass)" >&2
+    exit 1
+  }
+fi
+
 GLM_CONFIG_DIR="${GLM_CONFIG_DIR:-$HOME/.config/glm-harness/claude-config}"
 if [ ! -f "$GLM_CONFIG_DIR/.claude.json" ]; then
   mkdir -p "$GLM_CONFIG_DIR"

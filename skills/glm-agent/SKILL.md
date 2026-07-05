@@ -36,7 +36,7 @@ GLM_PROFILE=<name> glm-agent "task"              # alternate provider profile (s
 - "API Error: Server error mid-response" → transient Z.ai fault: retry once; if persistent, check https://status.z.ai.
 - Errors mentioning rate limit / quota / 429 → 5h-window or weekly quota exhausted: check usage at z.ai/manage-apikey/coding-plan/personal/usage; wait for the window reset, or switch profile (`GLM_PROFILE=deepseek` — needs its key filled in `~/.config/glm-harness/profiles/deepseek.env`).
 - 401/403 → key revoked or wrong: check `~/.config/glm-harness/env`.
-- Result quality degraded / agent loops → lower `GLM_MAX_TURNS`, split the task, or verify off-peak (GLM-5.2 burns 3× quota during peak 13:00–17:00 Bangkok = 06:00–10:00 UTC; check: `TZ=Asia/Bangkok date +%H` in 13..16 → peak).
+- Result quality degraded / agent loops → lower `GLM_MAX_TURNS`, split the task, or verify off-peak (GLM-5.2 burns 3× quota during peak 14:00–18:00 UTC+8 = 06:00–10:00 UTC; check: `TZ=UTC date +%H` in 06..09 → peak).
 - After a Claude Code CLI update, if retargeting breaks (unsupported officially by Anthropic) → run `glm-smoke` to characterize; the mock profile isolates plumbing from provider issues.
 
 ## Ops

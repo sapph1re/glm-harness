@@ -41,7 +41,7 @@ Confirmed findings ranked by severity with fixes applied/proposed; rejected find
 
 - "Prompt is too long" instantly after spawn → concurrency: drop to ≤3, rerun serially.
 - "Server error mid-response" → transient provider fault: retry that reviewer once.
-- rate limit / quota / 429 → 5h or weekly window: retry off-peak (peak = 13:00–17:00 Bangkok = 06:00–10:00 UTC) or switch profile (see glm-agent skill).
+- rate limit / quota / 429 → 5h or weekly window: retry off-peak (peak = 14:00–18:00 UTC+8 = 06:00–10:00 UTC) or switch profile (see glm-agent skill).
 
 ## Cost
 
